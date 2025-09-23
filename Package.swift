@@ -1,4 +1,4 @@
-// swift-tools-version: 6.3
+// swift-tools-version: 6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -23,16 +23,13 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/vapor/vapor.git", from: "4.92.0"),
+//        .package(url: "https://github.com/vapor/vapor.git", from: "4.92.0"),
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
         // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "Nebula",
-            dependencies: [
-                .product(name: "Vapor", package: "vapor"),
-            ]
         ),
         .executableTarget(
             name: "Run",
