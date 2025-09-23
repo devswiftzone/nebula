@@ -5,6 +5,7 @@ xcuserdata/
 DerivedData/
 .claude
 .vscode
+.vscode/launch.json
 .swiftpm
 .swiftpm/configuration/registries.json
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
