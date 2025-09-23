@@ -4,7 +4,8 @@
 xcuserdata/
 DerivedData/
 /.claude
-/.swiftpm
+.vscode
+.swiftpm
 .swiftpm/configuration/registries.json
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 .netrc
