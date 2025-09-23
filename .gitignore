@@ -3,7 +3,7 @@
 /Packages
 xcuserdata/
 DerivedData/
-/.claude
+.claude
 .vscode
 .swiftpm
 .swiftpm/configuration/registries.json
