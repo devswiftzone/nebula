@@ -6,6 +6,18 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-15
+
+### Fixed
+
+- `NebulaHummingbird` closes live connections when the app shuts down gracefully,
+  instead of waiting for them.
+
+### Changed
+
+- The demos show live updates: the counter changes on every open page.
+- The Hummingbird demo reads its port from `PORT`.
+
 ## [0.1.2] - 2026-12-15
 
 ### Added
@@ -45,7 +57,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.1.2...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.1.3...HEAD
+[0.1.3]: https://github.com/devswiftzone/nebula/compare/0.1.2...0.1.3
 [0.1.2]: https://github.com/devswiftzone/nebula/compare/0.1.1...0.1.2
 [0.1.1]: https://github.com/devswiftzone/nebula/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/devswiftzone/nebula/releases/tag/0.1.0
