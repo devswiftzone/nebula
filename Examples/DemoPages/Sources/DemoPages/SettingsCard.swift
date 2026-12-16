@@ -82,17 +82,13 @@ struct SettingsPanel: HTML {
             H3("Live settings").font(.headline)
             P("NebulaUI controls: each one runs a server action. Open two tabs and move one.")
                 .font(.subheadline)
-                .foregroundStyle(Color("#475569"))
+                .foregroundStyle(.mutedText)
             Live(.settings) {
                 SettingsCard(settings: settings)
             }
             .frame(maxWidth: .infinity)
         }
-        .padding(24)
-        .background(.white)
-        .cornerRadius(12)
-        .border(Color("#e2e8f0"))
-        .shadow(color: Color.black.opacity(0.05), radius: 2, y: 1)
-        .tint(.indigo)
+        .card()
+        .tint(.brand)
     }
 }

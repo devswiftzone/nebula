@@ -60,26 +60,31 @@ public struct HomePage: HTML {
             .class("mx-auto max-w-5xl px-6 py-16")
             .live()  // one live connection for the page
         }
-        .class("bg-slate-50 text-slate-900 antialiased")
+        .background(.pageBackground)
+        .foregroundStyle(.pageText)
+        .preferredColorScheme(nil)  // light or dark, as the system is
+        .class("antialiased")
     }
 }
 
 struct Hero: HTML {
     var body: some HTML {
         Header {
-            P("Nebula").class("text-sm font-semibold uppercase tracking-widest text-indigo-600")
+            P("Nebula").class("text-sm font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400")
             H1("Build web pages in Swift").class("mt-3 text-5xl font-bold tracking-tight")
             P("A result-builder DSL for HTML, with htmx and Alpine.js built in, for Vapor and Hummingbird.")
-                .class("mt-4 max-w-2xl text-lg text-slate-600")
-            Div {
+                .class("mt-4 max-w-2xl text-lg text-slate-600 dark:text-slate-400")
+            HStack(spacing: 12) {
                 A("htmx")
                     .href("https://htmx.org")
-                    .class("rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-500")
+                    .buttonStyle(.borderedProminent)
                 A("Alpine.js")
                     .href("https://alpinejs.dev")
-                    .class("rounded-md border border-slate-300 px-4 py-2 hover:bg-white")
+                    .buttonStyle(.bordered)
             }
-            .class("mt-8 flex gap-3")
+            .stacksVertically(when: .compact)  // full-width buttons on phones
+            .tint(.brand)
+            .class("mt-8")
         }
     }
 }
@@ -127,14 +132,17 @@ struct Features: HTML {
                 for feature in features {
                     Article {
                         HStack(spacing: 8) {
-                            Icon(feature.icon).size(20).foregroundStyle(Color("#4f46e5"))
+                            Icon(feature.icon).size(20).foregroundStyle(.brand)
                             Span(feature.badge)
-                                .class("rounded-full bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700")
+                                .class(
+                                    "rounded-full bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700 "
+                                        + "dark:bg-indigo-950 dark:text-indigo-300")
                         }
                         H3(feature.title).class("mt-3 text-lg font-semibold")
-                        P(feature.summary).class("mt-2 text-slate-600").lineLimit(3)
+                        P(feature.summary).class("mt-2 text-slate-600 dark:text-slate-400").lineLimit(3)
                     }
-                    .class("h-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm")
+                    .card()
+                    .class("h-full")
                 }
             }
             .class("mt-6")
@@ -157,7 +165,7 @@ public struct Counter: HTML {
         Div {
             H3("Live counter").class("font-semibold")
             P("Each click runs a server action. Open this page in two tabs: both update.")
-                .class("text-sm text-slate-600")
+                .class("text-sm text-slate-600 dark:text-slate-400")
             Div {
                 Span("\(count)").class("text-4xl font-bold tabular-nums")
                 Button("+1")
@@ -167,7 +175,7 @@ public struct Counter: HTML {
             }
             .class("mt-4 flex items-center gap-4")
         }
-        .class("rounded-xl border border-slate-200 bg-white p-6 shadow-sm")
+        .card()
     }
 }
 
@@ -176,26 +184,30 @@ struct Dropdown: HTML {
     var body: some HTML {
         Div {
             H3("Alpine dropdown").class("font-semibold")
-            P("Opens without a request; click outside to close it.").class("text-sm text-slate-600")
+            P("Opens without a request; click outside to close it.").class("text-sm text-slate-600 dark:text-slate-400")
             Div {
                 Button("Options")
                     .type("button")
                     .xOn("click", "open = !open")
-                    .class("rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50")
+                    .class(
+                        "rounded-md border border-slate-300 px-4 py-2 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700"
+                    )
                 Ul {
                     for item in ["Profile", "Settings", "Sign out"] {
-                        Li(item).class("px-4 py-2 hover:bg-slate-50")
+                        Li(item).class("px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-700")
                     }
                 }
                 .xShow("open")
                 .xTransition()
                 .xOn("click", "open = false", modifiers: .outside)
                 .xCloak()
-                .class("absolute mt-2 w-48 rounded-md border border-slate-200 bg-white py-1 shadow-lg")
+                .class(
+                    "absolute mt-2 w-48 rounded-md border border-slate-200 bg-white py-1 shadow-lg "
+                        + "dark:border-slate-700 dark:bg-slate-800")
             }
             .xData("{ open: false }")
             .class("relative mt-4")
         }
-        .class("rounded-xl border border-slate-200 bg-white p-6 shadow-sm")
+        .card()
     }
 }

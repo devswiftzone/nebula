@@ -99,7 +99,7 @@ public struct TodoCard: HTML {
         Div {
             H3("Live to-do list").class("font-semibold")
             P("Add, tick and delete. Every open page sees the change at once.")
-                .class("text-sm text-slate-600")
+                .class("text-sm text-slate-600 dark:text-slate-400")
 
             TodoForm()
 
@@ -108,7 +108,8 @@ public struct TodoCard: HTML {
                 TodoList(todos: todos)
             }
         }
-        .class("rounded-xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-2")
+        .card()
+        .class("md:col-span-2")
     }
 }
 
@@ -131,7 +132,9 @@ public struct TodoForm: HTML {
             TextField(TodoFields.title, validation)
                 .fieldClass("flex-1")
                 .labelClass("sr-only")
-                .inputClass("w-full rounded-md border border-slate-300 px-3 py-2 aria-invalid:border-red-500")
+                .inputClass(
+                    "w-full rounded-md border border-slate-300 px-3 py-2 aria-invalid:border-red-500 dark:border-slate-600"
+                )
                 .errorClass("mt-1 text-sm text-red-600")
             Button { IconLabel("Add", icon: .plus) }
                 .type("submit")
@@ -159,7 +162,7 @@ public struct TodoList: HTML {
         let done = todos.count - remaining
         return Div {
             if todos.isEmpty {
-                P("Nothing to do yet.").class("py-6 text-center text-sm text-slate-500")
+                P("Nothing to do yet.").class("py-6 text-center text-sm text-slate-500 dark:text-slate-400")
             } else {
                 Ul {
                     ForEach(todos) { todo in
@@ -177,7 +180,7 @@ public struct TodoList: HTML {
                         .class("hover:text-slate-900")
                 }
             }
-            .class("mt-3 flex items-center justify-between text-sm text-slate-500")
+            .class("mt-3 flex items-center justify-between text-sm text-slate-500 dark:text-slate-400")
         }
         .id("todos")
         .class("mt-4")

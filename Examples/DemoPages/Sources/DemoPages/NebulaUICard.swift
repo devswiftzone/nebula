@@ -50,7 +50,7 @@ struct NebulaUICard: HTML {
             H3("NebulaUI").font(.headline)
             P("Stacks, colors and hover styles in Swift. Pick a color: every open page sees it.")
                 .font(.subheadline)
-                .foregroundStyle(Color("#475569"))
+                .foregroundStyle(.mutedText)
             Live(.swatch) {
                 SwatchPreview(swatch: Swatch.all.first { $0.name == swatch } ?? Swatch.all[0])
             }
@@ -67,15 +67,12 @@ struct NebulaUICard: HTML {
                         .shadow(color: Color.black.opacity(0.25), radius: 3, y: 1)
                         .cursor("pointer")
                         .hoverStyle { $0.scaleEffect(1.15) }
+                        .focusStyle { $0.setting("outline", "2px solid #6366f1").setting("outline-offset", "2px") }
                         .onClick(DemoActions.pickSwatch, swatch.name)
                 }
             }
         }
-        .padding(24)
-        .background(.white)
-        .cornerRadius(12)
-        .border(Color("#e2e8f0"))
-        .shadow(color: Color.black.opacity(0.05), radius: 2, y: 1)
+        .card()
     }
 }
 
