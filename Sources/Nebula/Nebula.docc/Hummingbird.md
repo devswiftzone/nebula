@@ -1,0 +1,57 @@
+# Hummingbird
+
+Send Nebula pages from a Hummingbird 2 app.
+
+## Set up
+
+Add the `NebulaHummingbird` product to your target. It re-exports `Nebula`, so
+you need only one import:
+
+```swift
+import Hummingbird
+import NebulaHummingbird
+```
+
+Serve the embedded scripts once, when you build the router. They are served
+under `/_nebula` by default, which is where ``HTMXScript``, ``AlpineScript``
+and ``NebulaScripts`` link to:
+
+```swift
+let router = Router()
+router.serveNebulaScripts()
+// or, with another path, which the script tags must match:
+router.serveNebulaScripts(at: "/assets")  // NebulaScripts(basePath: "/assets")
+```
+
+## Respond with HTML
+
+Return an `HTMLResponse` from a route. It is a `ResponseGenerator` that
+renders the HTML straight to bytes and sets `Content-Type: text/html; charset=utf-8`:
+
+```swift
+router.get("/") { _, _ in
+    HTMLResponse { HomePage() }
+}
+
+router.post("/todos") { request, context in
+    let todo = try await createTodo(request, context)
+    return HTMLResponse(status: .created, htmx: HXResponse().trigger("todo-added")) {
+        TodoItem(todo: todo)
+    }
+}
+```
+
+## Read htmx headers
+
+`request.htmx` is an ``HXRequest``. Use it to send a fragment to htmx and the
+whole page to everyone else:
+
+```swift
+router.get("/todos") { request, _ in
+    let todos = try await loadTodos()
+    if request.htmx.isRequest {
+        return HTMLResponse { TodoList(todos: todos) }
+    }
+    return HTMLResponse { TodoPage(todos: todos) }
+}
+```
