@@ -43,3 +43,44 @@ also needs one CSS rule, which ``UIStyles`` adds; put it once in the page's
 
 Leading and trailing follow the writing direction, so a page in Arabic or
 Hebrew lays out the right way.
+
+## Grids
+
+``LazyVGrid`` lays its children out in columns described by ``GridItem``s. An
+adaptive column fits as many columns as the width allows, so a gallery needs no
+breakpoints:
+
+```swift
+LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 16)], spacing: 16) {
+    ForEach(photos) { photo in
+        Image(photo.url, alt: photo.caption).resizable().aspectRatio(1, contentMode: .fill)
+    }
+}
+```
+
+``LazyHGrid`` does the same with rows, and grows sideways. Every cell is rendered:
+the browser lays out the page, so nothing is lazy.
+
+``Grid`` and ``GridRow`` make a table-like grid, whose columns are as wide as
+their widest cell, for forms and key–value lists. Each child of a row is a cell.
+
+## Scrolling
+
+``ScrollView`` scrolls its content along the axes you give it. A vertical scroll
+view needs a height, from `.frame(height:)`, `.frame(maxHeight:)` or its
+container. `showsIndicators: false` hides the scroll bars.
+
+## Text and accessibility
+
+Text modifiers include `.lineLimit(_:)`, `.underline()`, `.strikethrough()`,
+`.tracking(_:)`, `.lineSpacing(_:)`, `.textCase(_:)`, `.monospacedDigit()` and
+`.textSelection(_:)`. Layout ones include `.padding(EdgeInsets(...))`,
+`.fixedSize()`, `.layoutPriority(_:)` and `.hidden()`, which keeps the view's space.
+
+Accessibility modifiers write ARIA attributes: `.accessibilityLabel(_:)`,
+`.accessibilityHint(_:)`, `.accessibilityValue(_:)`, `.accessibilityHidden()`,
+`.accessibilityAddTraits(_:)` and `.accessibilityHeading(_:)`.
+
+``IconLabel`` shows a title after an icon, which screen readers skip. Use
+`IconLabel("Settings", image: "/gear.svg")` with an image of your own, or the
+NebulaIcons module for Lucide's icons.

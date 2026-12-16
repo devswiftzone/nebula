@@ -93,8 +93,24 @@ element, and mixes with CSS classes such as Tailwind's.
 - ``Spacer``
 - ``Divider``
 - ``Image``
+- ``LazyVGrid``
+- ``LazyHGrid``
+- ``GridItem``
+- ``Grid``
+- ``GridRow``
+- ``ScrollView``
+- ``Axis``
+- ``EdgeInsets``
 - ``UIStyles``
 - ``UIContainer``
+
+### Text and accessibility
+
+- ``IconLabel``
+- ``LabelStyle``
+- ``TextCase``
+- ``TextSelectability``
+- ``AccessibilityTraits``
 
 ### Values
 

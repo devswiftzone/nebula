@@ -6,6 +6,30 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-16
+
+### Added
+
+- NebulaUI grids: `LazyVGrid` and `LazyHGrid` with `GridItem` (`.fixed`,
+  `.flexible`, `.adaptive`), and `Grid` with `GridRow` for table-like layouts.
+- `ScrollView(_:showsIndicators:)`.
+- Text modifiers: `lineLimit(_:)`, `underline(_:color:)`, `strikethrough(_:color:)`,
+  `tracking(_:)`, `kerning(_:)`, `lineSpacing(_:)`, `textCase(_:)`,
+  `monospacedDigit()`, `monospaced()` and `textSelection(_:)`.
+- Layout modifiers: `padding(_:)` with `EdgeInsets`, `fixedSize()`,
+  `layoutPriority(_:)` and `hidden()`.
+- Accessibility modifiers: `accessibilityLabel(_:)`, `accessibilityHint(_:)`,
+  `accessibilityValue(_:)`, `accessibilityHidden(_:)`, `accessibilityAddTraits(_:)`
+  and `accessibilityHeading(_:)`.
+- `IconLabel`, a title after an icon, with `labelStyle(_:)`.
+- The `NebulaIcons` product: Lucide's icons as inline SVG with `Icon` and
+  `IconLabel(_:icon:)`, and the `swift package nebula-icons` command, which
+  downloads only the icons a target uses into `NebulaIcons.generated.swift`.
+
+### Changed
+
+- The demos use icons on the to-do buttons and an adaptive grid for the features.
+
 ## [0.3.3] - 2026-12-16
 
 ### Added
@@ -156,7 +180,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.3.3...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.3.4...HEAD
+[0.3.4]: https://github.com/devswiftzone/nebula/compare/0.3.3...0.3.4
 [0.3.3]: https://github.com/devswiftzone/nebula/compare/0.3.2...0.3.3
 [0.3.2]: https://github.com/devswiftzone/nebula/compare/0.3.1...0.3.2
 [0.3.1]: https://github.com/devswiftzone/nebula/compare/0.3.0...0.3.1

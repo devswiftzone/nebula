@@ -45,7 +45,7 @@ Nebula needs Swift 6.2 or later, on macOS 14+ or Linux. Add it to `Package.swift
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.3"),
+    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.4"),
 ],
 targets: [
     .executableTarget(
@@ -65,9 +65,10 @@ Pick the product that matches your server:
 | `NebulaAssets` | The embedded htmx and Alpine.js scripts, to serve them from another framework. |
 | `NebulaVapor` | Nebula, plus `HTMLResponse`, `request.htmx` and script serving for Vapor. |
 | `NebulaHummingbird` | The same for Hummingbird 2. |
-| `NebulaUI` | SwiftUI-like stacks, colors, modifiers and controls, hover styles, and events that run server actions. |
+| `NebulaUI` | SwiftUI-like stacks, grids, colors, modifiers and controls, hover styles, and events that run server actions. |
+| `NebulaIcons` | Lucide's icons as inline SVG, with a command that downloads only the icons your code uses. |
 
-`NebulaVapor`, `NebulaHummingbird` and `NebulaUI` re-export `Nebula`, so one import is enough.
+`NebulaVapor`, `NebulaHummingbird`, `NebulaUI` and `NebulaIcons` re-export `Nebula`, so one import is enough.
 
 ## A page
 
@@ -129,7 +130,7 @@ app.get("about") { _ in AboutPage() }
 trait; the API is the same, and the build stops with a clear error if you forget it:
 
 ```swift
-.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.3", traits: ["Vapor5"]),
+.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.4", traits: ["Vapor5"]),
 ```
 
 ## Hummingbird
@@ -264,6 +265,41 @@ Image("/avatar.png", alt: "Ada")
 H1("Nebula").foregroundStyle(LinearGradient(colors: [.purple, .orange], startPoint: .leading, endPoint: .trailing))
 ```
 
+Grids, scroll views, and text and accessibility modifiers:
+
+```swift
+LazyVGrid(columns: [GridItem(.adaptive(minimum: 160))], spacing: 16) {
+    ForEach(products) { ProductCard(product: $0) }
+}
+
+ScrollView { messages }.frame(maxHeight: 300)
+
+P(summary).lineLimit(3)
+Div { chart }.accessibilityLabel("Sales by month")
+```
+
+### Icons
+
+`NebulaIcons` draws [Lucide](https://lucide.dev)'s icons as inline SVG:
+
+```swift
+import NebulaIcons
+
+Button { IconLabel("Settings", icon: .settings) }
+Button { Icon(.trash2, label: "Delete") }
+```
+
+It holds no icons itself. This command finds the icons your code uses, downloads
+only those, and writes them to `NebulaIcons.generated.swift` in your target:
+
+```sh
+swift package --allow-network-connections all:443 \
+  --allow-writing-to-package-directory nebula-icons
+```
+
+Commit the file: builds need no network and the binary holds only your icons.
+Run the command again when you use another icon.
+
 ## Alpine.js
 
 ```swift
@@ -286,10 +322,11 @@ Div {
 - [Documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebula):
   getting started, components, htmx, Alpine.js, Vapor and Hummingbird.
 - [NebulaUI documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebulaui):
-  layout, styling, interactions, controls, and shapes and gradients.
+  layout, grids, styling, interactions, controls, and shapes and gradients; and
+  [NebulaIcons](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebulaicons).
 - [`Examples/VaporDemo`](Examples/VaporDemo) and
   [`Examples/HummingbirdDemo`](Examples/HummingbirdDemo): the same live counter,
-  live to-do list, NebulaUI card, live settings and Alpine.js dropdown on each server.
+  live to-do list, NebulaUI card, live settings, icons and Alpine.js dropdown on each server.
 
 ## Updating htmx and Alpine.js
 
@@ -309,3 +346,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues as described in
 
 Nebula is released under the [MIT License](LICENSE). htmx and Alpine.js are
 embedded under their own licenses; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+Nebula ships no icons: the Lucide icons `nebula-icons` downloads carry Lucide's
+license in the file it writes.
