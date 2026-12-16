@@ -60,6 +60,7 @@ The `Nebula` module has no dependencies and does not use Foundation.
 - ``HTMXScript``
 - ``HTMXSSEScript``
 - ``AlpineScript``
+- ``NebulaRuntimeScript``
 - ``NebulaScripts``
 
 ### Servers

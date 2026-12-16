@@ -6,6 +6,38 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
+### Added
+
+- Conditional styles: `style(when:_:)` with `StyleCondition` for states (`.hover`,
+  `.focus`, `.focusVisible`, `.focusWithin`, `.pressed`, `.disabled`, `.enabled`),
+  sizes (`.compact`, `.regular`, `.minWidth(_:)`, `.maxWidth(_:)`) and preferences
+  (`.dark`, `.light`, `.reducedMotion`), combined with `and(_:)`. Shortcuts
+  `focusStyle`, `pressedStyle` and `disabledStyle`, and `hidden(when:)`.
+- `HStack.stacksVertically(when:)` for responsive rows.
+- Dark mode: `Color(light:dark:)`, the semantic colors `.background`,
+  `.secondaryBackground`, `.tertiaryBackground`, `.label`, `.secondaryLabel` and
+  `.separator`, and `preferredColorScheme(_:)`.
+- Rendering collects CSS rules: `HTMLRenderer.addStyleRule(_:)`,
+  `HTMLAttribute.styleRule(_:_:)` and `HTMLAttribute.generatedClassName(for:)`. A
+  `Document` writes them in `<head>`; a fragment carries them in a `<style>` before it.
+- `NebulaRuntimeScript`, a small script served with the others, which moves the
+  rules of htmx and live fragments into `<head>`, once each. `NebulaScripts`
+  includes it.
+- Button styles, toggles, steppers, sliders and pickers show a focus ring in the
+  tint, a pressed state, and no hover while disabled. `ButtonStyle` has `pressed`.
+
+### Changed
+
+- `hoverStyle` is a CSS rule instead of Alpine.js: elements no longer get
+  `x-data` and `x-bind:style` for it, and get a generated class instead.
+- Rendered fragments that use conditional styles start with a
+  `<style data-nebula-styles>` element.
+- The segmented picker's selected segment follows the color scheme.
+- The demos follow the system's light or dark appearance, and the hero's buttons
+  stack on phones.
+
 ## [0.3.4] - 2026-12-16
 
 ### Added
@@ -180,7 +212,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.3.4...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.4.0...HEAD
+[0.4.0]: https://github.com/devswiftzone/nebula/compare/0.3.4...0.4.0
 [0.3.4]: https://github.com/devswiftzone/nebula/compare/0.3.3...0.3.4
 [0.3.3]: https://github.com/devswiftzone/nebula/compare/0.3.2...0.3.3
 [0.3.2]: https://github.com/devswiftzone/nebula/compare/0.3.1...0.3.2

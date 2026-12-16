@@ -35,7 +35,7 @@ struct ProfileCard: HTML {
 }
 ```
 
-`.hoverStyle` changes the style in the browser, with Alpine.js. `.onClick` and
+`.hoverStyle` changes the style on hover, with a CSS rule. `.onClick` and
 the other event modifiers run a server action, which usually sends the new HTML
 to every open page through a live region. Put `UIStyles` once in the page's
 `<head>`, next to `NebulaScripts`.
@@ -49,6 +49,7 @@ element, and mixes with CSS classes such as Tailwind's.
 
 - <doc:Layout>
 - <doc:Styling>
+- <doc:ConditionalStyles>
 - <doc:Interactions>
 - <doc:Controls>
 - <doc:Shapes>
@@ -122,6 +123,11 @@ element, and mixes with CSS classes such as Tailwind's.
 - ``TextAlignment``
 - ``Color``
 - ``Font``
+
+### Conditional styles and dark mode
+
+- ``StyleCondition``
+- ``ColorScheme``
 
 ### Styles and events
 

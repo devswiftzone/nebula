@@ -45,7 +45,7 @@ Nebula needs Swift 6.2 or later, on macOS 14+ or Linux. Add it to `Package.swift
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.4"),
+    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.0"),
 ],
 targets: [
     .executableTarget(
@@ -65,7 +65,7 @@ Pick the product that matches your server:
 | `NebulaAssets` | The embedded htmx and Alpine.js scripts, to serve them from another framework. |
 | `NebulaVapor` | Nebula, plus `HTMLResponse`, `request.htmx` and script serving for Vapor. |
 | `NebulaHummingbird` | The same for Hummingbird 2. |
-| `NebulaUI` | SwiftUI-like stacks, grids, colors, modifiers and controls, hover styles, and events that run server actions. |
+| `NebulaUI` | SwiftUI-like stacks, grids, colors, modifiers and controls; hover, focus, responsive and dark-mode styles; events that run server actions. |
 | `NebulaIcons` | Lucide's icons as inline SVG, with a command that downloads only the icons your code uses. |
 
 `NebulaVapor`, `NebulaHummingbird`, `NebulaUI` and `NebulaIcons` re-export `Nebula`, so one import is enough.
@@ -130,7 +130,7 @@ app.get("about") { _ in AboutPage() }
 trait; the API is the same, and the build stops with a clear error if you forget it:
 
 ```swift
-.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.4", traits: ["Vapor5"]),
+.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.0", traits: ["Vapor5"]),
 ```
 
 ## Hummingbird
@@ -225,7 +225,7 @@ struct Counter: HTML {
                 .background(.indigo)
                 .foregroundStyle(.white)
                 .cornerRadius(8)
-                .hoverStyle { $0.background(.blue).scaleEffect(1.05) }   // in the browser
+                .hoverStyle { $0.background(.blue).scaleEffect(1.05) }   // CSS, in the browser
                 .onClick(increment)                                      // on the server
         }
         .padding()
@@ -278,6 +278,22 @@ P(summary).lineLimit(3)
 Div { chart }.accessibilityLabel("Sales by month")
 ```
 
+Styles for states, screen sizes and dark mode, as CSS rules Nebula collects into
+the page:
+
+```swift
+HStack { sidebar; content }
+    .stacksVertically(when: .compact)                    // a column on phones
+
+Button("Save")
+    .buttonStyle(.borderedProminent)                     // with focus, pressed and disabled states
+    .style(when: .focusVisible) { $0.scaleEffect(1.05) }
+
+Document(title: "Notes") { NebulaScripts(); UIStyles() } body: { app }
+    .background(.background)                             // Color(light:dark:) and semantic colors
+    .preferredColorScheme(nil)                           // follow the system
+```
+
 ### Icons
 
 `NebulaIcons` draws [Lucide](https://lucide.dev)'s icons as inline SVG:
@@ -322,7 +338,8 @@ Div {
 - [Documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebula):
   getting started, components, htmx, Alpine.js, Vapor and Hummingbird.
 - [NebulaUI documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebulaui):
-  layout, grids, styling, interactions, controls, and shapes and gradients; and
+  layout, grids, styling, conditional styles and dark mode, interactions, controls,
+  and shapes and gradients; and
   [NebulaIcons](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebulaicons).
 - [`Examples/VaporDemo`](Examples/VaporDemo) and
   [`Examples/HummingbirdDemo`](Examples/HummingbirdDemo): the same live counter,

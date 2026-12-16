@@ -1,12 +1,12 @@
 # Interactions
 
-Change a view on hover in the browser, and run server code when something
-happens.
+Change a view on hover, and run server code when something happens.
 
 ## Hover
 
-`hoverStyle` changes the style while the pointer is over the view. It runs in
-the browser, with Alpine.js, which `NebulaScripts` loads:
+`hoverStyle` changes the style while the pointer is over the view. It is a CSS
+rule, so it needs no JavaScript; see <doc:ConditionalStyles> for focus, pressed and
+other states:
 
 ```swift
 Button("Save")
