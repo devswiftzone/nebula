@@ -6,6 +6,26 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
+### Added
+
+- Forms and validation: `FormField`, `FieldRule` (`required`, `minLength`,
+  `maxLength`, `email`, `pattern`, `range`, or your own), `FormValidation`,
+  `FormValues`, and the `TextField` and `FieldErrors` components. Rules render as
+  HTML attributes for the browser and are checked again on the server.
+- `TextField.validateOnBlur(at:)` checks a field on the server when it loses focus.
+- `req.formValues()` in `NebulaVapor` and `request.formValues()` in `NebulaHummingbird`.
+- `HTMXValidationErrorConfig`, which tells htmx to show responses with status 422.
+
+### Changed
+
+- `NebulaScripts` includes `HTMXValidationErrorConfig`. Pass
+  `swapsValidationErrors: false` to leave it out.
+- The demos have a live to-do list: add, tick, delete and clear to-dos, and every
+  open page sees the change. Adding a to-do is validated, and errors show under
+  the field.
+
 ## [0.1.3] - 2026-12-15
 
 ### Fixed
@@ -57,7 +77,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.1.3...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/devswiftzone/nebula/compare/0.1.3...0.2.0
 [0.1.3]: https://github.com/devswiftzone/nebula/compare/0.1.2...0.1.3
 [0.1.2]: https://github.com/devswiftzone/nebula/compare/0.1.1...0.1.2
 [0.1.1]: https://github.com/devswiftzone/nebula/compare/0.1.0...0.1.1
