@@ -6,6 +6,25 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-16
+
+### Added
+
+- NebulaUI controls: `Toggle`, `Slider`, `Stepper` and `Picker` (`.menu`,
+  `.segmented`, `.radioGroup`). With an action they run it with the new value;
+  with a `name` they are inputs in a form.
+- `ProgressView`, `DisclosureGroup` and `Menu`.
+- `buttonStyle(_:)` with `.bordered`, `.borderedProminent`, `.borderless` and
+  `.plain`; `tint(_:)` and `Color.accentColor`; `help(_:)`.
+- `textFieldStyle(_:)` with `.roundedBorder` and `.plain`, and `inputStyle`,
+  `labelStyle`, `fieldStyle` and `errorStyle` for `TextField`.
+- `TextField.attribute(_:_:on:)` sets an attribute on one part of the field.
+- `FormField.Kind` has `.date`, `.time`, `.dateTimeLocal` and `.color`.
+
+### Changed
+
+- The demos have a live settings card built with the new controls.
+
 ## [0.3.1] - 2026-12-16
 
 ### Added
@@ -118,7 +137,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.3.1...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.3.2...HEAD
+[0.3.2]: https://github.com/devswiftzone/nebula/compare/0.3.1...0.3.2
 [0.3.1]: https://github.com/devswiftzone/nebula/compare/0.3.0...0.3.1
 [0.3.0]: https://github.com/devswiftzone/nebula/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/devswiftzone/nebula/compare/0.1.3...0.2.0
