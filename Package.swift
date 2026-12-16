@@ -1,42 +1,83 @@
 // swift-tools-version: 6.2
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
+import Foundation
 import PackageDescription
 
 let package = Package(
     name: "Nebula",
     platforms: [
-        .macOS(.v12),
-        .iOS(.v15),
-        .tvOS(.v15),
-        .watchOS(.v8)
+        .macOS(.v14),
+        .iOS(.v17),
+        .tvOS(.v17),
+        .visionOS(.v1),
     ],
     products: [
-        // Products define the executables and libraries a package produces, making them visible to other packages.
-        .library(
-            name: "Nebula",
-            targets: ["Nebula"]
-        ),
-        .executable(
-            name: "Run",
-            targets: ["Run"]
-        ),
+        .library(name: "Nebula", targets: ["Nebula"]),
+        .library(name: "NebulaAssets", targets: ["NebulaAssets"]),
+        .library(name: "NebulaVapor", targets: ["NebulaVapor"]),
+        .library(name: "NebulaHummingbird", targets: ["NebulaHummingbird"]),
+    ],
+    traits: [
+        .trait(
+            name: "Vapor5",
+            description: "Builds NebulaVapor for Vapor 5 (beta) instead of Vapor 4."
+        )
     ],
     dependencies: [
-//        .package(url: "https://github.com/vapor/vapor.git", from: "4.92.0"),
+        // Vapor 4, or Vapor 5 with the Vapor5 trait. The prerelease upper bound
+        // lets an app that requires a Vapor 5 beta resolve it; an app that
+        // requires Vapor 4 still gets Vapor 4.
+        .package(url: "https://github.com/vapor/vapor.git", "4.115.0"..<"6.0.0-alpha"),
+        .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.0.0"),
+        .package(url: "https://github.com/apple/swift-http-types.git", from: "1.0.0"),
     ],
     targets: [
-        // Targets are the basic building blocks of a package, defining a module or a test suite.
-        // Targets can depend on other targets in this package and products from dependencies.
+        // The HTML DSL, htmx and Alpine.js. No dependencies, no Foundation.
+        .target(name: "Nebula"),
+        // htmx and Alpine.js, embedded as Swift source so they ship inside the binary.
+        .target(name: "NebulaAssets", dependencies: ["Nebula"]),
         .target(
-            name: "Nebula",
+            name: "NebulaVapor",
+            dependencies: [
+                "Nebula",
+                "NebulaAssets",
+                .product(name: "Vapor", package: "vapor"),
+                .product(name: "HTTPTypes", package: "swift-http-types"),
+            ]
         ),
-        .executableTarget(
-            name: "Run",
-            dependencies: ["Nebula"]),
+        .target(
+            name: "NebulaHummingbird",
+            dependencies: [
+                "Nebula",
+                "NebulaAssets",
+                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(name: "HTTPTypes", package: "swift-http-types"),
+            ]
+        ),
+        .testTarget(name: "NebulaTests", dependencies: ["Nebula", "NebulaAssets"]),
         .testTarget(
-            name: "NebulaTests",
-            dependencies: ["Nebula"]
+            name: "NebulaVaporTests",
+            dependencies: [
+                "NebulaVapor",
+                .product(name: "VaporTesting", package: "vapor"),
+                .product(name: "HTTPTypes", package: "swift-http-types"),
+            ]
+        ),
+        .testTarget(
+            name: "NebulaHummingbirdTests",
+            dependencies: [
+                "NebulaHummingbird",
+                .product(name: "HummingbirdTesting", package: "hummingbird"),
+                .product(name: "HTTPTypes", package: "swift-http-types"),
+            ]
         ),
     ]
 )
+
+// The DocC plugin is only needed to build the documentation, so it is added on
+// demand and package users never fetch it: NEBULA_DOCS=1 swift package generate-documentation
+if ProcessInfo.processInfo.environment["NEBULA_DOCS"] != nil {
+    package.dependencies.append(
+        .package(url: "https://github.com/swiftlang/swift-docc-plugin.git", from: "1.4.0")
+    )
+}

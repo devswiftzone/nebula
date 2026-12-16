@@ -1,0 +1,47 @@
+import Nebula
+
+/// The htmx and Alpine.js scripts Nebula embeds, ready for a server to send.
+///
+/// The scripts are compiled into the binary, so a deployment needs no resource
+/// files. NebulaVapor and NebulaHummingbird serve them for you; use this module
+/// directly only to serve them from another framework.
+public enum NebulaAssets {
+    /// A script and what a server needs to send it.
+    public struct Asset: Sendable {
+        /// The file name, which holds the version, such as `htmx-2.0.11.min.js`.
+        public let fileName: String
+        /// The value of the `Content-Type` header.
+        public let contentType: String
+        /// The script's UTF-8 bytes.
+        public let bytes: [UInt8]
+    }
+
+    /// The `Content-Type` of the scripts.
+    public static let javaScriptContentType = "text/javascript; charset=utf-8"
+
+    /// The value of the `Cache-Control` header for the scripts. Their names hold
+    /// their versions, so browsers can keep them forever.
+    public static let cacheControl = "public, max-age=31536000, immutable"
+
+    /// htmx.
+    public static let htmx = Asset(
+        fileName: HTMXScript.fileName,
+        contentType: javaScriptContentType,
+        bytes: Array(htmxSource.utf8)
+    )
+
+    /// Alpine.js.
+    public static let alpine = Asset(
+        fileName: AlpineScript.fileName,
+        contentType: javaScriptContentType,
+        bytes: Array(alpineSource.utf8)
+    )
+
+    /// All the embedded scripts.
+    public static let all = [htmx, alpine]
+
+    /// The script with this file name, or `nil` if there is none.
+    public static func asset(named fileName: String) -> Asset? {
+        all.first { $0.fileName == fileName }
+    }
+}

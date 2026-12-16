@@ -1,0 +1,91 @@
+import HTTPTypes
+import Hummingbird
+@_exported import Nebula
+import NebulaAssets
+
+/// A response that sends rendered HTML, with optional htmx headers.
+///
+/// ```swift
+/// router.get("/") { request, context in
+///     HTMLResponse {
+///         HomePage()
+///     }
+/// }
+/// ```
+public struct HTMLResponse: ResponseGenerator, Sendable {
+    /// The response's status.
+    public var status: HTTPResponse.Status
+    /// The htmx headers to send with the response.
+    public var htmx: HXResponse
+    /// The rendered HTML, as UTF-8 bytes.
+    public let bytes: [UInt8]
+
+    /// Renders the HTML the builder gives.
+    public init<Content: HTML>(
+        status: HTTPResponse.Status = .ok,
+        htmx: HXResponse = HXResponse(),
+        @HTMLBuilder content: () -> Content
+    ) {
+        self.init(content(), status: status, htmx: htmx)
+    }
+
+    /// Renders `content`.
+    public init<Content: HTML>(
+        _ content: Content,
+        status: HTTPResponse.Status = .ok,
+        htmx: HXResponse = HXResponse()
+    ) {
+        var bytes: [UInt8] = []
+        content.render(into: &bytes)
+        self.status = status
+        self.htmx = htmx
+        self.bytes = bytes
+    }
+
+    public func response(from request: Request, context: some RequestContext) throws -> Response {
+        var headers: HTTPFields = [.contentType: "text/html; charset=utf-8"]
+        for header in htmx.headers {
+            if let name = HTTPField.Name(header.name) {
+                headers[name] = header.value
+            }
+        }
+        return Response(
+            status: status,
+            headers: headers,
+            body: ResponseBody(byteBuffer: ByteBuffer(bytes: bytes))
+        )
+    }
+}
+
+extension Request {
+    /// The htmx headers of this request.
+    public var htmx: HXRequest {
+        HXRequest { name in HTTPField.Name(name).flatMap { headers[$0] } }
+    }
+}
+
+extension RouterMethods {
+    /// Serves the htmx and Alpine.js scripts Nebula embeds, at the path that
+    /// ``HTMXScript`` and ``AlpineScript`` link to.
+    ///
+    /// Call it once when you build your router: `router.serveNebulaScripts()`.
+    @discardableResult
+    public func serveNebulaScripts(at basePath: String = NebulaScripts.defaultBasePath) -> Self {
+        let path = basePath.hasSuffix("/") ? basePath + ":file" : basePath + "/:file"
+        return get(RouterPath(path)) { _, context -> Response in
+            guard let fileName = context.parameters.get("file"),
+                let asset = NebulaAssets.asset(named: fileName)
+            else {
+                throw HTTPError(.notFound)
+            }
+            return Response(
+                status: .ok,
+                headers: [
+                    .contentType: asset.contentType,
+                    .cacheControl: NebulaAssets.cacheControl,
+                ],
+                body: ResponseBody(byteBuffer: ByteBuffer(bytes: asset.bytes))
+            )
+        }
+    }
+}
