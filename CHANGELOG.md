@@ -6,6 +6,27 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-16
+
+### Added
+
+- `onDelete(_:label:confirm:)` on lists made from data: a delete button on each row
+  that runs an action with the row's id, and asks first with `confirm`.
+- `swipeActions(_:)`, buttons at a row's trailing edge. On touch screens a swipe
+  shows them, with CSS scroll snapping and no JavaScript; with a mouse or the
+  keyboard they show on hover or focus.
+- `List(_:selection:action:row:)`, rows that are buttons and run an action with
+  their id, with the chosen row highlighted, and `List(_:id:row:)`.
+- `SearchField` and `searchable(text:prompt:action:target:swap:)`, a search that
+  runs an action as the user types.
+- `formStyle(_:)` with `FormStyle` (`.grouped` and `.columns`), which lays out a
+  form's sections, Nebula's text fields and the controls in rows.
+
+### Changed
+
+- The demos' to-dos have a delete button on each row and a search field, and a
+  settings page shows a grouped form that the server checks.
+
 ## [0.4.3] - 2026-12-16
 
 ### Added
@@ -271,7 +292,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.4.3...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.4.4...HEAD
+[0.4.4]: https://github.com/devswiftzone/nebula/compare/0.4.3...0.4.4
 [0.4.3]: https://github.com/devswiftzone/nebula/compare/0.4.2...0.4.3
 [0.4.2]: https://github.com/devswiftzone/nebula/compare/0.4.1...0.4.2
 [0.4.1]: https://github.com/devswiftzone/nebula/compare/0.4.0...0.4.1

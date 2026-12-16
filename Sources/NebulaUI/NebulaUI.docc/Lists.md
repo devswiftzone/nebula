@@ -63,6 +63,57 @@ These modifiers set the `<li>` of the row the view is in:
 Put them last on the row's view: another modifier after them wraps the view, and
 the list no longer sees them. Outside a list they do nothing.
 
+## Deleting, swiping and choosing rows
+
+`onDelete(_:label:confirm:)` gives each row a delete button that runs an action with
+the row's `id`. Pass `confirm` to ask first:
+
+```swift
+List(todos) { TodoRow(todo: $0) }
+    .onDelete(deleteTodo, confirm: "Delete this to-do?")
+```
+
+`swipeActions(_:)` puts buttons of your own at a row's trailing edge, filled with
+their tint:
+
+```swift
+MessageRow(message: message)
+    .swipeActions {
+        Button("Archive").onClick(archive, message.id)
+        Button("Delete").onClick(delete, message.id).tint(.red)
+    }
+```
+
+On touch screens a swipe to the left shows them, with no JavaScript: the row
+scrolls sideways and snaps. With a mouse they show while the pointer is over the
+row, and with the keyboard while something in the row has focus.
+
+`List(_:selection:action:row:)` makes each row a button that runs an action with its
+`id`; the row whose `id` is `selection` is highlighted. As with the controls, the
+action stores the choice and sends the list back.
+
+The delete button, and the ids rows are known by, need `Identifiable` elements or
+`List(_:id:row:)`.
+
+## Searching
+
+``SearchField`` runs an action with what the user typed, once they pause, and puts
+its answer in a target. `searchable(text:prompt:action:target:swap:)` puts one
+above a view:
+
+```swift
+let search = Action(responding: "todos.search", input: String.self) { query, _ in
+    .html { TodoList(todos: await store.matching(query)) }
+}
+
+Live(.todos) { TodoList(todos: todos) }
+    .searchable(prompt: "Search to-dos", action: search, target: "#todos")
+```
+
+Put the field outside the part the answer replaces, so it keeps its text and
+focus. The answer goes to the page that searched; a live update afterwards shows
+every page the whole list again.
+
 ## Labels, badges and empty lists
 
 ``LabeledContent`` shows a label at the leading edge and a value, in the secondary
@@ -97,3 +148,4 @@ if todos.isEmpty {
 - ``LabeledContent``
 - ``Badged``
 - ``ContentUnavailableView``
+- ``SearchField``

@@ -53,6 +53,7 @@ element, and mixes with CSS classes such as Tailwind's.
 - <doc:ClientState>
 - <doc:ModalsAndNavigation>
 - <doc:Lists>
+- <doc:GroupedForms>
 - <doc:Interactions>
 - <doc:Controls>
 - <doc:Shapes>
@@ -157,6 +158,8 @@ element, and mixes with CSS classes such as Tailwind's.
 - ``LabeledContent``
 - ``Badged``
 - ``ContentUnavailableView``
+- ``SearchField``
+- ``FormStyle``
 
 ### Conditional styles and dark mode
 

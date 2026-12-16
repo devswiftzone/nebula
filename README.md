@@ -45,7 +45,7 @@ Nebula needs Swift 6.2 or later, on macOS 14+ or Linux. Add it to `Package.swift
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.3"),
+    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.4"),
 ],
 targets: [
     .executableTarget(
@@ -130,7 +130,7 @@ app.get("about") { _ in AboutPage() }
 trait; the API is the same, and the build stops with a clear error if you forget it:
 
 ```swift
-.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.3", traits: ["Vapor5"]),
+.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.4", traits: ["Vapor5"]),
 ```
 
 ## Hummingbird
@@ -335,6 +335,20 @@ List {
     }
 }
 .listStyle(.insetGrouped)                                // or .plain, .inset, .sidebar
+```
+
+Rows to delete, swipe or choose, a search field, and forms in grouped sections:
+
+```swift
+List(todos) { TodoRow(todo: $0) }
+    .onDelete(deleteTodo, confirm: "Delete this to-do?")  // a swipe on phones
+    .searchable(prompt: "Search", action: search, target: "#todos")
+
+Form {
+    Section("Profile") { TextField(ProfileFields.name, validation) }
+    Section("") { Button("Save").type("submit") }
+}
+.formStyle(.grouped)
 ```
 
 ### Icons
