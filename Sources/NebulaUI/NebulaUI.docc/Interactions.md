@@ -71,5 +71,8 @@ Form { /* fields */ }.onSubmit(saveNote, target: "#note")
 ```
 
 An element runs one server action: a second event modifier replaces the first.
-Anyone can post to a served action, as to any route, so check permissions inside
-the action.
+To do two things on one click, do both in one action.
+
+The page sends the action's input, so a user can change it: check in the action
+that the user may do what it asks. Nebula's article on server actions covers
+security.

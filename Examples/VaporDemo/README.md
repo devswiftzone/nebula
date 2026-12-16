@@ -37,9 +37,10 @@ Then open <http://localhost:8080> in two tabs. Click **+1**, pick a color, or ad
   lives in memory, so it starts empty each time the app starts.
 - `Sources/VaporDemo/main.swift`: the routes. `app.serveNebulaScripts()` serves htmx and
   Alpine.js under `/_nebula`.
-- Run an action with curl, and watch the other tabs update:
+- Run an action with curl, and watch the other tabs update. Actions need the
+  `HX-Request` header, which htmx sends, so other sites cannot run them:
 
   ```sh
-  curl -X POST http://localhost:8080/_nebula/actions/counter.increment
-  curl -X POST -d value=Teal http://localhost:8080/_nebula/actions/swatch.pick
+  curl -X POST -H 'HX-Request: true' http://localhost:8080/_nebula/actions/counter.increment
+  curl -X POST -H 'HX-Request: true' -d value=Teal http://localhost:8080/_nebula/actions/swatch.pick
   ```

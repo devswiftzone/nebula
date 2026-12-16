@@ -67,8 +67,39 @@ let preview = Action(responding: "note.preview") { context in
 ``ActionContext`` holds the values sent with the request, the fields of a form
 included, and its htmx headers.
 
-Anyone can post to a served action, as to any route: check permissions inside
-the action.
+## Security
+
+A served action is a route like any other, and the same rules apply.
+
+- **Serve the site over HTTPS.** The input and the form travel in the body of a
+  POST, readable on the network without TLS, as with any form.
+- **The input is not secret, and a user can change it.** It is in the page, so
+  anyone can post `value=8` where the page sent `value=7`. Check in the action
+  that the user may do what it asks, with the server's request in the context:
+
+  ```swift
+  // NebulaVapor
+  let deleteTodo = Action("todo.delete", input: Int.self) { id, context in
+      let user = try context.request.auth.require(User.self)
+      guard try await Todo.find(id, on: context.request.db)?.$owner.id == user.id else {
+          throw Abort(.forbidden)
+      }
+      // …
+  }
+  ```
+
+  In NebulaHummingbird, read the signed-in user from
+  `context.requestContext(as: AppRequestContext.self)`.
+- **Let only signed-in users in** by serving the actions in a group with your
+  authentication middleware:
+  `app.grouped(UserSessionAuthenticator(), User.guardMiddleware()).serveActions(actions)`.
+- **Requests from other sites are refused.** `serveActions` answers 403 to a
+  request without the `HX-Request` header, which htmx always sends. A form or a
+  script on another site cannot add that header without your server's CORS
+  consent, so it cannot make a signed-in user's browser run an action. Keep
+  session cookies `SameSite=Lax` or stricter too, and do not allow other origins
+  in CORS with credentials. Pass `requiresHTMXHeader: false` only to serve
+  clients that are not htmx.
 
 ## Topics
 
