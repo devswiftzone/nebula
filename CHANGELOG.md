@@ -6,6 +6,21 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
+### Added
+
+- `ActionContext` carries the server's request, so an action can check who is
+  asking: `context.request` in `NebulaVapor`, and `context.request` and
+  `context.requestContext(as:)` in `NebulaHummingbird`.
+- A security section in the server actions documentation.
+
+### Changed
+
+- `serveActions` answers 403 to requests without the `HX-Request` header, so
+  another site cannot make a signed-in user's browser run an action. Pass
+  `requiresHTMXHeader: false` to serve clients that are not htmx.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
@@ -103,7 +118,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.3.0...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.3.1...HEAD
+[0.3.1]: https://github.com/devswiftzone/nebula/compare/0.3.0...0.3.1
 [0.3.0]: https://github.com/devswiftzone/nebula/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/devswiftzone/nebula/compare/0.1.3...0.2.0
 [0.1.3]: https://github.com/devswiftzone/nebula/compare/0.1.2...0.1.3
