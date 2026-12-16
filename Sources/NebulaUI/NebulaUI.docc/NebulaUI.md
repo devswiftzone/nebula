@@ -51,6 +51,7 @@ element, and mixes with CSS classes such as Tailwind's.
 - <doc:Styling>
 - <doc:ConditionalStyles>
 - <doc:ClientState>
+- <doc:ModalsAndNavigation>
 - <doc:Interactions>
 - <doc:Controls>
 - <doc:Shapes>
@@ -134,6 +135,14 @@ element, and mixes with CSS classes such as Tailwind's.
 - ``TabBuilder``
 - ``Transition``
 - ``Animation``
+
+### Modals and navigation
+
+- ``ModalPresentation``
+- ``AlertContent``
+- ``ButtonRole``
+- ``NavigationStack``
+- ``NavigationLink``
 
 ### Conditional styles and dark mode
 

@@ -6,6 +6,26 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-16
+
+### Added
+
+- Modals on `<dialog>`: `sheet(isPresented:content:)`, `alert(_:isPresented:message:actions:)`
+  and `confirmationDialog(...)`, which runs a server action when confirmed, with
+  `ButtonRole` and `presents(_:)`. The browser traps focus and closes them with
+  Escape; a click outside closes them too, and the client state follows.
+- Navigation: `NavigationStack` and `NavigationLink`, which fetch the next page
+  with htmx, swap the stack, push the URL and take the page's title. Links are
+  plain links without JavaScript. `current(_:)` and `StyleCondition.current` mark
+  and style the link to the page on screen.
+
+### Changed
+
+- Nebula's runtime script, now `nebula-runtime-2.js`, also takes the CSS rules
+  from the `<head>` of pages that htmx swaps part of.
+- The demos have a second page, reached with navigation links, with a sheet and an
+  alert, and ask before clearing the done to-dos.
+
 ## [0.4.1] - 2026-12-16
 
 ### Added
@@ -232,7 +252,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.4.1...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.4.2...HEAD
+[0.4.2]: https://github.com/devswiftzone/nebula/compare/0.4.1...0.4.2
 [0.4.1]: https://github.com/devswiftzone/nebula/compare/0.4.0...0.4.1
 [0.4.0]: https://github.com/devswiftzone/nebula/compare/0.3.4...0.4.0
 [0.3.4]: https://github.com/devswiftzone/nebula/compare/0.3.3...0.3.4
