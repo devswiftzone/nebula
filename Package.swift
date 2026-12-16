@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "NebulaAssets", targets: ["NebulaAssets"]),
         .library(name: "NebulaVapor", targets: ["NebulaVapor"]),
         .library(name: "NebulaHummingbird", targets: ["NebulaHummingbird"]),
+        .library(name: "NebulaUI", targets: ["NebulaUI"]),
     ],
     traits: [
         .trait(
@@ -37,6 +38,8 @@ let package = Package(
     targets: [
         // The HTML DSL, htmx and Alpine.js. No dependencies, no Foundation.
         .target(name: "Nebula"),
+        // SwiftUI-style layout, styles and server actions on top of the DSL. No dependencies.
+        .target(name: "NebulaUI", dependencies: ["Nebula"]),
         // htmx and Alpine.js, embedded as Swift source so they ship inside the binary.
         .target(name: "NebulaAssets", dependencies: ["Nebula"]),
         .target(
@@ -59,6 +62,7 @@ let package = Package(
             ]
         ),
         .testTarget(name: "NebulaTests", dependencies: ["Nebula", "NebulaAssets"]),
+        .testTarget(name: "NebulaUITests", dependencies: ["NebulaUI"]),
         .testTarget(
             name: "NebulaVaporTests",
             dependencies: [
