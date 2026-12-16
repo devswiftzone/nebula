@@ -29,6 +29,8 @@ struct Counter: HTML {
 - **Fast.** Pages render straight to UTF-8 bytes, with no `String` in between.
 - **htmx and Alpine.js as Swift.** `hx-*` and `x-*` attributes are modifiers
   with typed values, and htmx request and response headers are typed too.
+- **Forms and validation.** Rules declared once are checked by the browser and
+  again on the server, which answers with the form and its errors.
 - **Live updates.** `Live` regions change on every open page when the server
   sends new HTML, over server-sent events.
 - **Nothing to deploy.** htmx and Alpine.js are embedded in the binary and
@@ -141,6 +143,33 @@ router.get("/") { _, _ in
 }
 ```
 
+## Forms and validation
+
+Declare each field once: the browser checks its rules before sending, and the
+server checks them again and shows the errors.
+
+```swift
+enum SignupForm {
+    static let email = FormField("email", label: "Email", kind: .email, rules: [.required, .email()])
+    static let fields = [email]
+}
+
+// In the page
+TextField(SignupForm.email, validation)
+
+// On the server
+app.post("signup") { req in
+    let validation = FormValidation(try await req.formValues(), fields: SignupForm.fields)
+    guard validation.isValid else {
+        return HTMLResponse(status: .unprocessableEntity) { SignupFormView(validation: validation) }
+    }
+    // …
+}
+```
+
+`NebulaScripts` tells htmx to show 422 responses, so the form comes back with its
+errors in place.
+
 ## Live updates
 
 Update part of a page on every connected client, with no JavaScript:
@@ -190,8 +219,8 @@ Div {
 - [Documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebula):
   getting started, components, htmx, Alpine.js, Vapor and Hummingbird.
 - [`Examples/VaporDemo`](Examples/VaporDemo) and
-  [`Examples/HummingbirdDemo`](Examples/HummingbirdDemo): the same htmx counter
-  and Alpine.js dropdown on each server.
+  [`Examples/HummingbirdDemo`](Examples/HummingbirdDemo): the same live counter,
+  live to-do list and Alpine.js dropdown on each server.
 
 ## Updating htmx and Alpine.js
 
