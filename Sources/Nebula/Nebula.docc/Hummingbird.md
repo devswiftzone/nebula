@@ -41,6 +41,22 @@ router.post("/todos") { request, context in
 }
 ```
 
+## Return pages directly
+
+Make a page conform to `HTMLPage`, which is a `ResponseGenerator`, and a route
+can return it without wrapping it in `HTMLResponse`. It is sent with status 200
+and no htmx headers:
+
+```swift
+struct HomePage: HTMLPage {
+    var body: some HTML {
+        Document(title: "Home") { NebulaScripts() } body: { H1("Hello") }
+    }
+}
+
+router.get("/") { _, _ in HomePage() }
+```
+
 ## Read htmx headers
 
 `request.htmx` is an ``HXRequest``. Use it to send a fragment to htmx and the

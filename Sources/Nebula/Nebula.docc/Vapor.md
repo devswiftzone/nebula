@@ -40,6 +40,24 @@ app.post("todos") { req in
 }
 ```
 
+## Return pages directly
+
+Make a page conform to `HTMLPage` and a route can return it without wrapping
+it in `HTMLResponse`. It is sent with status 200 and no htmx headers:
+
+```swift
+struct HomePage: HTMLPage {
+    var body: some HTML {
+        Document(title: "Home") { NebulaScripts() } body: { H1("Hello") }
+    }
+}
+
+app.get { _ in HomePage() }
+```
+
+A route that returns different pages, such as a fragment for htmx and the whole
+page otherwise, still returns `HTMLResponse`, so both branches have one type.
+
 ## Read htmx headers
 
 `req.htmx` is an ``HXRequest``. Use it to send a fragment to htmx and the whole
@@ -63,3 +81,6 @@ turn on the package's `Vapor5` trait; the API stays the same:
 ```swift
 .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.1.0", traits: ["Vapor5"]),
 ```
+
+If Vapor 5 is resolved but the trait is off, NebulaVapor stops the build with
+an error that says to add the trait.

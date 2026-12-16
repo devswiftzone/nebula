@@ -57,6 +57,29 @@ public struct HTMLResponse: ResponseGenerator, Sendable {
     }
 }
 
+/// A page that a route can return as it is, without wrapping it in ``HTMLResponse``.
+///
+/// ```swift
+/// struct HomePage: HTMLPage {
+///     var body: some HTML {
+///         Document(title: "Home") { NebulaScripts() } body: { H1("Hello") }
+///     }
+/// }
+///
+/// router.get("/") { _, _ in HomePage() }
+/// ```
+///
+/// It is sent with status 200 and no htmx headers. To set either, return an
+/// ``HTMLResponse`` instead: `HTMLResponse(HomePage(), status: .created)`.
+public protocol HTMLPage: HTML, ResponseGenerator {}
+
+extension HTMLPage {
+    /// Renders the page into an ``HTMLResponse``.
+    public func response(from request: Request, context: some RequestContext) throws -> Response {
+        try HTMLResponse(self).response(from: request, context: context)
+    }
+}
+
 extension Request {
     /// The htmx headers of this request.
     public var htmx: HXRequest {

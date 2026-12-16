@@ -1,6 +1,6 @@
 // NebulaVapor builds against Vapor 4 by default, and against Vapor 5 when the
 // package's `Vapor5` trait is on. Both share this public API:
-// `HTMLResponse`, `request.htmx` and `serveNebulaScripts(at:)`.
+// `HTMLResponse`, `HTMLPage`, `request.htmx` and `serveNebulaScripts(at:)`.
 //
 // The Vapor 5 code also needs NIOHTTPServer, which Vapor 5 always depends on and
 // Vapor 4 never does. Tools that turn every trait on, such as the DocC plugin,
@@ -10,6 +10,14 @@ import HTTPTypes
 @_exported import Nebula
 import NebulaAssets
 import Vapor
+
+// Vapor 5 without the trait would otherwise fail with errors about missing
+// Vapor 4 types, which do not say what to change.
+#if !Vapor5 && canImport(NIOHTTPServer)
+#error(
+    "NebulaVapor found Vapor 5, but the Vapor5 trait is off. Add traits: [\"Vapor5\"] to the nebula package in your Package.swift."
+)
+#endif
 
 #if Vapor5 && canImport(NIOHTTPServer)
 import Foundation
@@ -58,6 +66,47 @@ public struct HTMLResponse: Sendable {
         self.status = status
         self.htmx = htmx
         self.bytes = bytes
+    }
+}
+
+#if Vapor5 && canImport(NIOHTTPServer)
+/// A page that a route can return as it is, without wrapping it in ``HTMLResponse``.
+///
+/// ```swift
+/// struct HomePage: HTMLPage {
+///     var body: some HTML {
+///         Document(title: "Home") { NebulaScripts() } body: { H1("Hello") }
+///     }
+/// }
+///
+/// app.get { _ in HomePage() }
+/// ```
+///
+/// It is sent with status 200 and no htmx headers. To set either, return an
+/// ``HTMLResponse`` instead: `HTMLResponse(HomePage(), status: .created)`.
+public protocol HTMLPage: HTML, ResponseEncodable {}
+#else
+/// A page that a route can return as it is, without wrapping it in ``HTMLResponse``.
+///
+/// ```swift
+/// struct HomePage: HTMLPage {
+///     var body: some HTML {
+///         Document(title: "Home") { NebulaScripts() } body: { H1("Hello") }
+///     }
+/// }
+///
+/// app.get { _ in HomePage() }
+/// ```
+///
+/// It is sent with status 200 and no htmx headers. To set either, return an
+/// ``HTMLResponse`` instead: `HTMLResponse(HomePage(), status: .created)`.
+public protocol HTMLPage: HTML, AsyncResponseEncodable {}
+#endif
+
+extension HTMLPage {
+    /// Renders the page into an ``HTMLResponse``.
+    public func encodeResponse(for request: Request) async throws -> Response {
+        try await HTMLResponse(self).encodeResponse(for: request)
     }
 }
 

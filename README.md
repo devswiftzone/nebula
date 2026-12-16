@@ -106,8 +106,20 @@ app.post("counter", "increment") { req in
 }
 ```
 
+A page that conforms to `HTMLPage` can be returned as it is, with status 200:
+
+```swift
+struct AboutPage: HTMLPage {
+    var body: some HTML {
+        Document(title: "About") { NebulaScripts() } body: { H1("About") }
+    }
+}
+
+app.get("about") { _ in AboutPage() }
+```
+
 `NebulaVapor` builds against Vapor 4. For Vapor 5 (beta), turn on the `Vapor5`
-trait; the API is the same:
+trait; the API is the same, and the build stops with a clear error if you forget it:
 
 ```swift
 .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.1.0", traits: ["Vapor5"]),

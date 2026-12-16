@@ -11,8 +11,19 @@ private struct TestResponse {
     var header: (String) -> String?
 }
 
+private struct GreetingPage: HTMLPage {
+    var name: String
+
+    var body: some HTML {
+        H1("Hello, \(name)")
+    }
+}
+
 private func routes(_ app: Application) {
     app.serveNebulaScripts()
+    app.get("page") { _ in
+        GreetingPage(name: "<Ada>")
+    }
     app.get { _ in
         HTMLResponse { P("Hello") }
     }
@@ -82,6 +93,15 @@ private func withRoutes(
             #expect(response.status == 200)
             #expect(response.header("Content-Type") == "text/html; charset=utf-8")
             #expect(response.body == "<p>Hello</p>")
+        }
+    }
+
+    @Test func sendsPages() async throws {
+        try await withRoutes { get in
+            let response = try await get("/page", [:])
+            #expect(response.status == 200)
+            #expect(response.header("Content-Type") == "text/html; charset=utf-8")
+            #expect(response.body == "<h1>Hello, &lt;Ada&gt;</h1>")
         }
     }
 

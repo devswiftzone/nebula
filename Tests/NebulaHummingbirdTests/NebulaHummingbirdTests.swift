@@ -4,12 +4,23 @@ import HummingbirdTesting
 import NebulaHummingbird
 import Testing
 
+private struct GreetingPage: HTMLPage {
+    var name: String
+
+    var body: some HTML {
+        H1("Hello, \(name)")
+    }
+}
+
 @Suite struct NebulaHummingbirdTests {
     private func makeApp() -> some ApplicationProtocol {
         let router = Router()
         router.serveNebulaScripts()
         router.get("/") { _, _ in
             HTMLResponse { P("Hello") }
+        }
+        router.get("/page") { _, _ in
+            GreetingPage(name: "<Ada>")
         }
         router.get("/fragment") { request, _ in
             if request.htmx.isRequest {
@@ -26,6 +37,16 @@ import Testing
                 #expect(response.status == .ok)
                 #expect(response.headers[.contentType] == "text/html; charset=utf-8")
                 #expect(String(buffer: response.body) == "<p>Hello</p>")
+            }
+        }
+    }
+
+    @Test func sendsPages() async throws {
+        try await makeApp().test(.router) { client in
+            try await client.execute(uri: "/page", method: .get) { response in
+                #expect(response.status == .ok)
+                #expect(response.headers[.contentType] == "text/html; charset=utf-8")
+                #expect(String(buffer: response.body) == "<h1>Hello, &lt;Ada&gt;</h1>")
             }
         }
     }
