@@ -45,7 +45,7 @@ Nebula needs Swift 6.2 or later, on macOS 14+ or Linux. Add it to `Package.swift
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.0"),
+    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.1"),
 ],
 targets: [
     .executableTarget(
@@ -130,7 +130,7 @@ app.get("about") { _ in AboutPage() }
 trait; the API is the same, and the build stops with a clear error if you forget it:
 
 ```swift
-.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.0", traits: ["Vapor5"]),
+.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.1", traits: ["Vapor5"]),
 ```
 
 ## Hummingbird
@@ -294,6 +294,21 @@ Document(title: "Notes") { NebulaScripts(); UIStyles() } body: { app }
     .preferredColorScheme(nil)                           // follow the system
 ```
 
+State that lives in the browser, tabs and transitions, with no JavaScript to write:
+
+```swift
+VStack {
+    Button("Details").toggles("open")
+    P("More about it.").visible(when: "open").transition(.opacity)
+}
+.clientState("open", false)
+
+TabView {
+    Tab("Profile") { ProfileForm() }
+    Tab("Billing") { BillingForm() }
+}
+```
+
 ### Icons
 
 `NebulaIcons` draws [Lucide](https://lucide.dev)'s icons as inline SVG:
@@ -338,12 +353,13 @@ Div {
 - [Documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebula):
   getting started, components, htmx, Alpine.js, Vapor and Hummingbird.
 - [NebulaUI documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebulaui):
-  layout, grids, styling, conditional styles and dark mode, interactions, controls,
+  layout, grids, styling, conditional styles and dark mode, client state and
+  animation, interactions, controls,
   and shapes and gradients; and
   [NebulaIcons](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebulaicons).
 - [`Examples/VaporDemo`](Examples/VaporDemo) and
   [`Examples/HummingbirdDemo`](Examples/HummingbirdDemo): the same live counter,
-  live to-do list, NebulaUI card, live settings, icons and Alpine.js dropdown on each server.
+  live to-do list, NebulaUI card, live settings, tabs, icons and client-state dropdown on each server.
 
 ## Updating htmx and Alpine.js
 

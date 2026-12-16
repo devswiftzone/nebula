@@ -50,6 +50,7 @@ element, and mixes with CSS classes such as Tailwind's.
 - <doc:Layout>
 - <doc:Styling>
 - <doc:ConditionalStyles>
+- <doc:ClientState>
 - <doc:Interactions>
 - <doc:Controls>
 - <doc:Shapes>
@@ -123,6 +124,16 @@ element, and mixes with CSS classes such as Tailwind's.
 - ``TextAlignment``
 - ``Color``
 - ``Font``
+
+### Client state and animation
+
+- ``ClientValue``
+- ``ClientCondition``
+- ``TabView``
+- ``Tab``
+- ``TabBuilder``
+- ``Transition``
+- ``Animation``
 
 ### Conditional styles and dark mode
 

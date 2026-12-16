@@ -6,6 +6,26 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-16
+
+### Added
+
+- Client state in NebulaUI, on Alpine.js: `clientState(_:_:)`, `toggles(_:on:)`,
+  `sets(_:to:on:)` and `visible(when:)`, with `ClientValue` and `ClientCondition`
+  (`.equals`, `.not`, `and`, `or`). State names are checked and values quoted.
+- `StyleCondition.state(_:)`, a style while client state holds.
+- `TabView` and `Tab`, tabs that switch in the browser, following the ARIA tabs
+  pattern, with arrow keys.
+- `transition(_:animation:)` with `Transition` (`.opacity`, `.scale`, `.slide`,
+  `.move(edge:)`, `.offset(y:)`, `combined(with:)`), for `visible(when:)` and for
+  content htmx swaps in.
+- `animation(_:)` with `Animation` (`.easeInOut`, `.easeIn`, `.easeOut`, `.linear`,
+  `.spring`, `delay(_:)`). Transitions and animations respect reduced motion.
+
+### Changed
+
+- The demos' dropdown uses client state and a transition, and a new card shows tabs.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added
@@ -212,7 +232,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.4.0...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.4.1...HEAD
+[0.4.1]: https://github.com/devswiftzone/nebula/compare/0.4.0...0.4.1
 [0.4.0]: https://github.com/devswiftzone/nebula/compare/0.3.4...0.4.0
 [0.3.4]: https://github.com/devswiftzone/nebula/compare/0.3.3...0.3.4
 [0.3.3]: https://github.com/devswiftzone/nebula/compare/0.3.2...0.3.3
