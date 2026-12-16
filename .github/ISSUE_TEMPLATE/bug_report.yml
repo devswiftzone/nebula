@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in Nebula does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Code to reproduce it
+      description: The smallest Swift code that shows the problem, and the HTML it renders if that matters.
+      render: swift
+    validations:
+      required: true
+  - type: dropdown
+    id: product
+    attributes:
+      label: Product
+      multiple: true
+      options:
+        - Nebula
+        - NebulaAssets
+        - NebulaVapor
+        - NebulaVapor (Vapor5 trait)
+        - NebulaHummingbird
+    validations:
+      required: true
+  - type: input
+    id: nebula-version
+    attributes:
+      label: Nebula version
+      placeholder: 0.1.0 or a commit
+    validations:
+      required: true
+  - type: input
+    id: swift-version
+    attributes:
+      label: Swift version and platform
+      description: The output of `swift --version`.
+      placeholder: Swift 6.2, macOS 15 / Ubuntu 24.04
+    validations:
+      required: true

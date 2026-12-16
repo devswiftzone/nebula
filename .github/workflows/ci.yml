@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (Swift ${{ matrix.swift }})
+    runs-on: ubuntu-latest
+    container: swift:${{ matrix.swift }}
+    strategy:
+      fail-fast: false
+      matrix:
+        swift: ["6.2", "latest"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+      - name: Build the Vapor demo
+        run: swift build --package-path Examples/VaporDemo
+      - name: Build the Hummingbird demo
+        run: swift build --package-path Examples/HummingbirdDemo
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift version
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+
+  vapor5:
+    name: Vapor 5 (trait)
+    runs-on: ubuntu-latest
+    container: swift:latest
+    steps:
+      - uses: actions/checkout@v4
+      # The root Package.resolved pins Vapor 4. Require the Vapor 5 beta instead,
+      # as an app that uses the Vapor5 trait would.
+      - name: Require Vapor 5
+        run: |
+          rm Package.resolved
+          sed -i 's#"4.115.0"..<"6.0.0-alpha"#"5.0.0-beta.6"..<"6.0.0"#' Package.swift
+          grep -q '"5.0.0-beta.6"' Package.swift
+      - name: Build
+        run: swift build --traits Vapor5
+      - name: Test
+        run: swift test --traits Vapor5 --filter NebulaVaporTests
+
+  lint:
+    name: Format
+    runs-on: ubuntu-latest
+    container: swift:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift format lint
+        run: >
+          swift format lint --strict --recursive
+          Package.swift Tests Examples/*/Sources
+          Sources/Nebula Sources/NebulaVapor Sources/NebulaHummingbird
+          Sources/NebulaAssets/NebulaAssets.swift
+
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    container: swift:latest
+    env:
+      NEBULA_DOCS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate documentation
+        run: |
+          for target in Nebula NebulaVapor NebulaHummingbird; do
+            swift package generate-documentation --target "$target" --warnings-as-errors
+          done
