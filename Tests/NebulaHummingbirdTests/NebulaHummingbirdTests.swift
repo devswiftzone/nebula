@@ -29,6 +29,10 @@ private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
     }
 }
 
+private enum NameForm {
+    static let name = FormField("name", label: "Name", rules: [.required])
+}
+
 @Suite struct NebulaHummingbirdTests {
     private func makeApp(liveHub: LiveHub = LiveHub(heartbeat: nil)) -> some ApplicationProtocol {
         let router = Router()
@@ -39,6 +43,13 @@ private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
         }
         router.get("/page") { _, _ in
             GreetingPage(name: "<Ada>")
+        }
+        router.post("/form") { request, _ in
+            let validation = FormValidation(try await request.formValues(), fields: [NameForm.name])
+            guard validation.isValid else {
+                return HTMLResponse(status: .unprocessableContent) { TextField(NameForm.name, validation) }
+            }
+            return HTMLResponse { P("Hello, \(validation.value(for: NameForm.name) ?? "")") }
         }
         router.get("/fragment") { request, _ in
             if request.htmx.isRequest {
@@ -93,6 +104,26 @@ private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
             }
         }
         await sender.value
+    }
+
+    @Test func readsAndValidatesForms() async throws {
+        try await makeApp().test(.router) { client in
+            let form: HTTPFields = [.contentType: "application/x-www-form-urlencoded"]
+            try await client.execute(
+                uri: "/form",
+                method: .post,
+                headers: form,
+                body: ByteBuffer(string: "name=%20Ada%20")
+            ) { response in
+                #expect(response.status == .ok)
+                #expect(String(buffer: response.body) == "<p>Hello, Ada</p>")
+            }
+            try await client.execute(uri: "/form", method: .post, headers: form, body: ByteBuffer(string: "name=")) {
+                response in
+                #expect(response.status.code == 422)
+                #expect(String(buffer: response.body).contains("This field is required."))
+            }
+        }
     }
 
     @Test func servesScripts() async throws {

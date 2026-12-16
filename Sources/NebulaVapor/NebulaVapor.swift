@@ -130,6 +130,13 @@ extension Request {
     public var htmx: HXRequest {
         HXRequest { name in HTTPField.Name(name).flatMap { self.headers[$0] } }
     }
+
+    /// The submitted form, for ``FormValidation``.
+    ///
+    /// It reads URL-encoded forms, which htmx and browsers send, and flat JSON objects.
+    public func formValues() async throws -> FormValues {
+        FormValues(try await content.decode([String: String].self))
+    }
 }
 
 func scriptResponse(_ asset: NebulaAssets.Asset) -> Response {
@@ -191,6 +198,13 @@ extension Request {
     /// The htmx headers of this request.
     public var htmx: HXRequest {
         HXRequest { self.headers.first(name: $0) }
+    }
+
+    /// The submitted form, for ``FormValidation``.
+    ///
+    /// It reads URL-encoded forms, which htmx and browsers send, and flat JSON objects.
+    public func formValues() async throws -> FormValues {
+        FormValues(try content.decode([String: String].self))
     }
 }
 

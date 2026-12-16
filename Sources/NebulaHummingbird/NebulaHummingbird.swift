@@ -86,6 +86,14 @@ extension Request {
     public var htmx: HXRequest {
         HXRequest { name in HTTPField.Name(name).flatMap { headers[$0] } }
     }
+
+    /// The submitted URL-encoded form, which htmx and browsers send, for ``FormValidation``.
+    ///
+    /// - Parameter maxSize: The largest body read, in bytes. Larger ones throw.
+    public func formValues(maxSize: Int = 1 << 20) async throws -> FormValues {
+        let body = try await body.collect(upTo: maxSize)
+        return FormValues(try URLEncodedFormDecoder().decode([String: String].self, from: String(buffer: body)))
+    }
 }
 
 extension RouterMethods {
