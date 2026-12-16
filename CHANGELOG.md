@@ -6,6 +6,18 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
+### Added
+
+- `HTMLPage` in `NebulaVapor` and `NebulaHummingbird`: a page that conforms to it
+  can be returned from a route without wrapping it in `HTMLResponse`.
+
+### Fixed
+
+- `NebulaVapor` stops the build with a clear error when Vapor 5 is resolved but
+  the `Vapor5` trait is off, instead of failing on missing Vapor 4 types.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added
@@ -22,5 +34,6 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.1.1...HEAD
+[0.1.1]: https://github.com/devswiftzone/nebula/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/devswiftzone/nebula/releases/tag/0.1.0
