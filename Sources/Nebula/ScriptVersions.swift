@@ -5,6 +5,11 @@ extension HTMXScript {
     public static let version = "2.0.11"
 }
 
+extension HTMXSSEScript {
+    /// The htmx SSE extension version embedded in the `NebulaAssets` module.
+    public static let version = "2.2.4"
+}
+
 extension AlpineScript {
     /// The Alpine.js version embedded in the `NebulaAssets` module.
     public static let version = "3.17.6"

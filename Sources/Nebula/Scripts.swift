@@ -20,6 +20,27 @@ public struct HTMXScript: HTML, Sendable {
     }
 }
 
+/// The `<script>` tag that loads htmx's server-sent events extension, from the
+/// copy Nebula embeds. ``Live`` regions need it.
+///
+/// Put it after ``HTMXScript``. Your server must serve the scripts, as for ``HTMXScript``.
+public struct HTMXSSEScript: HTML, Sendable {
+    /// The URL path the scripts are served under.
+    public var basePath: String
+
+    /// The script's file name. It holds the version, so browsers can cache it forever.
+    public static var fileName: String { "htmx-ext-sse-\(version).min.js" }
+
+    /// Creates the tag, for scripts served under `basePath`.
+    public init(basePath: String = NebulaScripts.defaultBasePath) {
+        self.basePath = basePath
+    }
+
+    public var body: some HTML {
+        Script().src(NebulaScripts.path(basePath, Self.fileName))
+    }
+}
+
 /// The `<script>` tag that loads Alpine.js, from the copy Nebula embeds, and the
 /// CSS that makes `x-cloak` work.
 ///
@@ -42,7 +63,8 @@ public struct AlpineScript: HTML, Sendable {
     }
 }
 
-/// Both htmx and Alpine.js: ``HTMXScript`` and ``AlpineScript``.
+/// htmx, its server-sent events extension and Alpine.js: ``HTMXScript``,
+/// ``HTMXSSEScript`` and ``AlpineScript``.
 public struct NebulaScripts: HTML, Sendable {
     /// The path the Vapor and Hummingbird integrations serve the scripts under by default.
     public static let defaultBasePath = "/_nebula"
@@ -57,6 +79,7 @@ public struct NebulaScripts: HTML, Sendable {
 
     public var body: some HTML {
         HTMXScript(basePath: basePath)
+        HTMXSSEScript(basePath: basePath)
         AlpineScript(basePath: basePath)
     }
 

@@ -1,6 +1,6 @@
 import Nebula
 
-/// The htmx and Alpine.js scripts Nebula embeds, ready for a server to send.
+/// The htmx, htmx SSE extension and Alpine.js scripts Nebula embeds, ready for a server to send.
 ///
 /// The scripts are compiled into the binary, so a deployment needs no resource
 /// files. NebulaVapor and NebulaHummingbird serve them for you; use this module
@@ -30,6 +30,13 @@ public enum NebulaAssets {
         bytes: Array(htmxSource.utf8)
     )
 
+    /// htmx's server-sent events extension, which `Live` regions use.
+    public static let htmxSSE = Asset(
+        fileName: HTMXSSEScript.fileName,
+        contentType: javaScriptContentType,
+        bytes: Array(htmxSSESource.utf8)
+    )
+
     /// Alpine.js.
     public static let alpine = Asset(
         fileName: AlpineScript.fileName,
@@ -38,7 +45,7 @@ public enum NebulaAssets {
     )
 
     /// All the embedded scripts.
-    public static let all = [htmx, alpine]
+    public static let all = [htmx, htmxSSE, alpine]
 
     /// The script with this file name, or `nil` if there is none.
     public static func asset(named fileName: String) -> Asset? {

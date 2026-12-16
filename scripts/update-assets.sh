@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Downloads the htmx and Alpine.js builds that Nebula embeds, turns them into
+# Downloads the htmx, htmx SSE extension and Alpine.js builds that Nebula embeds, turns them into
 # Swift source in NebulaAssets (so they ship inside the binary, with no
 # resource bundle to deploy), and regenerates the version constants.
 #
-# Usage: scripts/update-assets.sh [htmx-version] [alpine-version]
+# Usage: scripts/update-assets.sh [htmx-version] [alpine-version] [htmx-sse-version]
 # Without arguments the latest published versions are used.
 set -euo pipefail
 
@@ -22,13 +22,17 @@ resolve() {
 
 htmx_version="${1:-$(resolve htmx.org)}"
 alpine_version="${2:-$(resolve alpinejs)}"
+sse_version="${3:-$(resolve htmx-ext-sse)}"
 
 echo "htmx    $htmx_version"
 echo "alpine  $alpine_version"
+echo "sse     $sse_version"
 
 curl -fsSL -o "$tmp/htmx.js" "https://unpkg.com/htmx.org@$htmx_version/dist/htmx.min.js"
+curl -fsSL -o "$tmp/sse.js" "https://unpkg.com/htmx-ext-sse@$sse_version/dist/sse.min.js"
 curl -fsSL -o "$tmp/alpine.js" "https://unpkg.com/alpinejs@$alpine_version/dist/cdn.min.js"
 curl -fsSL -o "$tmp/htmx.license" "https://unpkg.com/htmx.org@$htmx_version/LICENSE"
+curl -fsSL -o "$tmp/sse.license" "https://unpkg.com/htmx-ext-sse@$sse_version/LICENSE"
 curl -fsSL -o "$tmp/alpine.license" "https://raw.githubusercontent.com/alpinejs/alpine/v$alpine_version/LICENSE.md"
 
 # Writes a Swift file holding the script as a raw string literal, using enough
@@ -54,6 +58,7 @@ emit_swift() {
 
 mkdir -p "$generated"
 emit_swift "$tmp/htmx.js" htmxSource "htmx $htmx_version" "$generated/HTMXSource.swift"
+emit_swift "$tmp/sse.js" htmxSSESource "htmx SSE extension $sse_version" "$generated/HTMXSSESource.swift"
 emit_swift "$tmp/alpine.js" alpineSource "Alpine.js $alpine_version" "$generated/AlpineSource.swift"
 
 {
@@ -67,6 +72,14 @@ emit_swift "$tmp/alpine.js" alpineSource "Alpine.js $alpine_version" "$generated
   echo
   echo '```'
   cat "$tmp/htmx.license"
+  echo '```'
+  echo
+  echo "## htmx SSE extension $sse_version"
+  echo
+  echo "Source: https://github.com/bigskysoftware/htmx-extensions"
+  echo
+  echo '```'
+  cat "$tmp/sse.license"
   echo '```'
   echo
   echo "## Alpine.js $alpine_version"
@@ -84,6 +97,11 @@ cat > "$versions_file" <<SWIFT
 extension HTMXScript {
     /// The htmx version embedded in the \`NebulaAssets\` module.
     public static let version = "$htmx_version"
+}
+
+extension HTMXSSEScript {
+    /// The htmx SSE extension version embedded in the \`NebulaAssets\` module.
+    public static let version = "$sse_version"
 }
 
 extension AlpineScript {

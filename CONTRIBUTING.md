@@ -52,7 +52,7 @@ NEBULA_DOCS=1 swift package generate-documentation --target Nebula --warnings-as
 - Text and attribute values must always be escaped. Only `RawHTML` writes
   markup as is.
 - Do not edit `Sources/NebulaAssets/Generated/` or `Sources/Nebula/ScriptVersions.swift`
-  by hand. Run `scripts/update-assets.sh [htmx-version] [alpine-version]` instead,
+  by hand. Run `scripts/update-assets.sh [htmx-version] [alpine-version] [htmx-sse-version]` instead,
   and update `THIRD_PARTY_LICENSES.md` if the licences changed.
 - Changes to `NebulaVapor` must build with Vapor 4 and with the `Vapor5` trait.
   CI checks both.
