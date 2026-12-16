@@ -45,7 +45,7 @@ Nebula needs Swift 6.2 or later, on macOS 14+ or Linux. Add it to `Package.swift
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.2"),
+    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.3"),
 ],
 targets: [
     .executableTarget(
@@ -130,7 +130,7 @@ app.get("about") { _ in AboutPage() }
 trait; the API is the same, and the build stops with a clear error if you forget it:
 
 ```swift
-.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.2", traits: ["Vapor5"]),
+.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.3", traits: ["Vapor5"]),
 ```
 
 ## Hummingbird
@@ -321,6 +321,20 @@ NavigationStack {
     NavigationLink("Settings", destination: "/settings")
     content
 }
+```
+
+Lists with sections, labeled values, badges and an empty state:
+
+```swift
+List {
+    Section("Account") {
+        LabeledContent("Plan", value: "Pro")
+    }
+    Section("Inbox", footer: "Older messages are archived.") {
+        ForEach(folders) { Text($0.name).badge($0.unread) }
+    }
+}
+.listStyle(.insetGrouped)                                // or .plain, .inset, .sidebar
 ```
 
 ### Icons

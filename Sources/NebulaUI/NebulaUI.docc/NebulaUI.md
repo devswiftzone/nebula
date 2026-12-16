@@ -52,6 +52,7 @@ element, and mixes with CSS classes such as Tailwind's.
 - <doc:ConditionalStyles>
 - <doc:ClientState>
 - <doc:ModalsAndNavigation>
+- <doc:Lists>
 - <doc:Interactions>
 - <doc:Controls>
 - <doc:Shapes>
@@ -143,6 +144,19 @@ element, and mixes with CSS classes such as Tailwind's.
 - ``ButtonRole``
 - ``NavigationStack``
 - ``NavigationLink``
+
+### Lists
+
+- ``List``
+- ``ListStyle``
+- ``ListBuilder``
+- ``ListItem``
+- ``SectionContent``
+- ``ListRow``
+- ``Visibility``
+- ``LabeledContent``
+- ``Badged``
+- ``ContentUnavailableView``
 
 ### Conditional styles and dark mode
 

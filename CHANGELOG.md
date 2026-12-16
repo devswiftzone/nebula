@@ -6,6 +6,25 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-16
+
+### Added
+
+- `List`, a column of rows from a builder or from data, with `ListBuilder`, which
+  takes views, `ForEach`, `for` loops and sections.
+- `Section` initializers with a header and a footer, as text or HTML, for lists
+  and forms.
+- `listStyle(_:)` with `ListStyle` (`.insetGrouped`, the default, `.plain`,
+  `.inset` and `.sidebar`), as CSS rules that follow dark mode.
+- Row settings: `listRowSeparator(_:)`, `listRowBackground(_:)` and
+  `listRowInsets(_:)`, with `Visibility`.
+- `LabeledContent`, `badge(_:)` and `ContentUnavailableView`.
+
+### Changed
+
+- The demos' to-do list is a `List`, with an empty state, and the guide page shows
+  a list in the inset grouped style.
+
 ## [0.4.2] - 2026-12-16
 
 ### Added
@@ -252,7 +271,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.4.2...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.4.3...HEAD
+[0.4.3]: https://github.com/devswiftzone/nebula/compare/0.4.2...0.4.3
 [0.4.2]: https://github.com/devswiftzone/nebula/compare/0.4.1...0.4.2
 [0.4.1]: https://github.com/devswiftzone/nebula/compare/0.4.0...0.4.1
 [0.4.0]: https://github.com/devswiftzone/nebula/compare/0.3.4...0.4.0
