@@ -5,12 +5,15 @@ extension LiveChannel {
     public static let counter: LiveChannel = "counter"
 }
 
-/// The demo's home page: a landing section, a live htmx counter and an Alpine dropdown.
+/// The demo's home page: a landing section, a live htmx counter, an Alpine dropdown
+/// and a live to-do list.
 public struct HomePage: HTML {
     public var count: Int
+    public var todos: [Todo]
 
-    public init(count: Int) {
+    public init(count: Int, todos: [Todo] = []) {
         self.count = count
+        self.todos = todos
     }
 
     public var body: some HTML {
@@ -30,6 +33,7 @@ public struct HomePage: HTML {
                             Counter(count: count)
                         }
                         Dropdown()
+                        TodoCard(todos: todos)
                     }
                     .class("mt-6 grid gap-6 md:grid-cols-2")
                 }

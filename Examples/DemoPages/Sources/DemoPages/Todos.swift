@@ -1,0 +1,215 @@
+import Nebula
+
+extension LiveChannel {
+    /// The to-do list's updates, which every open copy of the home page shows.
+    public static let todos: LiveChannel = "todos"
+}
+
+/// The fields of the form that adds a to-do. The rules are checked in the browser
+/// and again on the server.
+public enum TodoFields {
+    public static let title = FormField(
+        "title",
+        label: "New to-do",
+        placeholder: "What needs doing?",
+        rules: [
+            .required(message: "Write what needs doing."),
+            .maxLength(TodoStore.maxTitleLength),
+        ]
+    )
+
+    public static let all = [title]
+}
+
+/// One thing to do.
+public struct Todo: Sendable, Identifiable, Equatable {
+    public let id: Int
+    public var title: String
+    public var isDone: Bool
+}
+
+/// The to-do list, kept in memory and shared by every request.
+public actor TodoStore {
+    /// The longest title kept; longer ones are cut.
+    public static let maxTitleLength = 200
+
+    private var todos: [Todo] = []
+    private var nextID = 1
+
+    public init() {}
+
+    /// The to-dos, oldest first.
+    public var all: [Todo] { todos }
+
+    /// Adds a to-do. Titles are trimmed, and a blank one adds nothing.
+    @discardableResult
+    public func add(title: String) -> [Todo] {
+        let title = String(title.trimmingWhitespace.prefix(Self.maxTitleLength))
+        if !title.isEmpty {
+            todos.append(Todo(id: nextID, title: title, isDone: false))
+            nextID += 1
+        }
+        return todos
+    }
+
+    /// Marks a to-do done, or not done.
+    @discardableResult
+    public func toggle(id: Int) -> [Todo] {
+        if let index = todos.firstIndex(where: { $0.id == id }) {
+            todos[index].isDone.toggle()
+        }
+        return todos
+    }
+
+    /// Removes a to-do.
+    @discardableResult
+    public func delete(id: Int) -> [Todo] {
+        todos.removeAll { $0.id == id }
+        return todos
+    }
+
+    /// Removes every to-do that is done.
+    @discardableResult
+    public func clearDone() -> [Todo] {
+        todos.removeAll(where: \.isDone)
+        return todos
+    }
+}
+
+extension String {
+    fileprivate var trimmingWhitespace: Substring {
+        let isSpace: (Character) -> Bool = { $0.isWhitespace }
+        guard let start = firstIndex(where: { !isSpace($0) }),
+            let end = lastIndex(where: { !isSpace($0) })
+        else { return "" }
+        return self[start...end]
+    }
+}
+
+/// The to-do card: a form to add to-dos and the live list.
+public struct TodoCard: HTML {
+    public var todos: [Todo]
+
+    public init(todos: [Todo]) {
+        self.todos = todos
+    }
+
+    public var body: some HTML {
+        Div {
+            H3("Live to-do list").class("font-semibold")
+            P("Add, tick and delete. Every open page sees the change at once.")
+                .class("text-sm text-slate-600")
+
+            TodoForm()
+
+            // Replaced on every open page when the server sends a new list.
+            Live(.todos) {
+                TodoList(todos: todos)
+            }
+        }
+        .class("rounded-xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-2")
+    }
+}
+
+/// The form that adds a to-do.
+///
+/// A valid to-do answers with the new list and, out of band, an empty form. An
+/// invalid one answers with status 422 and this form with its errors.
+public struct TodoForm: HTML {
+    public var validation: FormValidation
+    /// Whether the form replaces the one in the page out of band, beside another response.
+    public var isOutOfBand: Bool
+
+    public init(_ validation: FormValidation = .empty, outOfBand: Bool = false) {
+        self.validation = validation
+        self.isOutOfBand = outOfBand
+    }
+
+    public var body: some HTML {
+        Form {
+            TextField(TodoFields.title, validation)
+                .fieldClass("flex-1")
+                .labelClass("sr-only")
+                .inputClass("w-full rounded-md border border-slate-300 px-3 py-2 aria-invalid:border-red-500")
+                .errorClass("mt-1 text-sm text-red-600")
+            Button("Add")
+                .type("submit")
+                .class("rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-500")
+        }
+        .id("todo-form")
+        .hxPost("/todos")
+        .hxTarget("#todos")
+        .hxSwap(.outerHTML)
+        .attribute("hx-swap-oob", "true", when: isOutOfBand)
+        .class("mt-4 flex items-start gap-2")
+    }
+}
+
+/// The to-dos and how many are left. Every change sends this back, and to every open page.
+public struct TodoList: HTML {
+    public var todos: [Todo]
+
+    public init(todos: [Todo]) {
+        self.todos = todos
+    }
+
+    public var body: some HTML {
+        let remaining = todos.count { !$0.isDone }
+        let done = todos.count - remaining
+        return Div {
+            if todos.isEmpty {
+                P("Nothing to do yet.").class("py-6 text-center text-sm text-slate-500")
+            } else {
+                Ul {
+                    ForEach(todos) { todo in
+                        TodoRow(todo: todo)
+                    }
+                }
+                .class("divide-y divide-slate-100")
+            }
+            Div {
+                Span(remaining == 1 ? "1 item left" : "\(remaining) items left")
+                if done > 0 {
+                    Button("Clear done (\(done))")
+                        .type("button")
+                        .hxPost("/todos/clear-done")
+                        .hxTarget("#todos")
+                        .hxSwap(.outerHTML)
+                        .class("hover:text-slate-900")
+                }
+            }
+            .class("mt-3 flex items-center justify-between text-sm text-slate-500")
+        }
+        .id("todos")
+        .class("mt-4")
+    }
+}
+
+/// One to-do: a checkbox, its title and a delete button.
+struct TodoRow: HTML {
+    var todo: Todo
+
+    var body: some HTML {
+        Li {
+            Input()
+                .type("checkbox")
+                .checked(todo.isDone)
+                .hxPost("/todos/\(todo.id)/toggle")
+                .hxTarget("#todos")
+                .hxSwap(.outerHTML)
+                .aria("label", "Done: \(todo.title)")
+                .class("size-4 accent-indigo-600")
+            Span(todo.title)
+                .class("flex-1")
+                .class("text-slate-400 line-through", when: todo.isDone)
+            Button("✕")
+                .type("button")
+                .hxDelete("/todos/\(todo.id)")
+                .hxTarget("#todos")
+                .hxSwap(.outerHTML)
+                .aria("label", "Delete: \(todo.title)")
+                .class("px-2 text-slate-400 hover:text-red-600")
+        }
+        .class("flex items-center gap-3 py-2")
+    }
+}
