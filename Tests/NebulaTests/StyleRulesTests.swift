@@ -66,6 +66,6 @@ extension AttributedHTML {
     }
 
     @Test func scriptsIncludeTheRuntime() {
-        #expect(NebulaScripts().render().contains(#"<script src="/_nebula/nebula-runtime-1.js" defer></script>"#))
+        #expect(NebulaScripts().render().contains(#"<script src="/_nebula/nebula-runtime-2.js" defer></script>"#))
     }
 }

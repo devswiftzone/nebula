@@ -69,7 +69,7 @@ public struct AlpineScript: HTML, Sendable {
 /// ``NebulaScripts`` includes it. Your server must serve the scripts, as for ``HTMXScript``.
 public struct NebulaRuntimeScript: HTML, Sendable {
     /// The revision of the script, changed whenever the script changes.
-    public static let version = "1"
+    public static let version = "2"
 
     /// The URL path the scripts are served under.
     public var basePath: String
