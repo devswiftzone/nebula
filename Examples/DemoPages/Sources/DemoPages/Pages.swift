@@ -1,3 +1,4 @@
+import NebulaIcons
 import NebulaUI
 
 extension LiveChannel {
@@ -84,6 +85,7 @@ struct Hero: HTML {
 }
 
 struct Feature {
+    var icon: Icon.Name
     var badge: String
     var title: String
     var summary: String
@@ -92,37 +94,51 @@ struct Feature {
 struct Features: HTML {
     let features = [
         Feature(
-            badge: "Render",
-            title: "Typed HTML",
+            icon: .code, badge: "Render", title: "Typed HTML",
             summary: "Elements, attributes and components checked by the compiler, escaped by default."
         ),
         Feature(
-            badge: "htmx",
-            title: "Server-driven UI",
+            icon: .server, badge: "htmx", title: "Server-driven UI",
             summary: "hx-get, hx-swap and friends as Swift modifiers, plus helpers for the htmx headers."
         ),
         Feature(
-            badge: "Alpine",
-            title: "Client state",
+            icon: .mousePointerClick, badge: "Alpine", title: "Client state",
             summary: "x-data, x-show and x-on for the small interactions that need no round trip."
+        ),
+        Feature(
+            icon: .radio, badge: "Live", title: "Live updates",
+            summary: "Server actions and server-sent events keep every open page in step."
+        ),
+        Feature(
+            icon: .layoutGrid, badge: "NebulaUI", title: "SwiftUI-style views",
+            summary: "Stacks, grids, controls, shapes and modifiers that write the CSS for you."
+        ),
+        Feature(
+            icon: .shieldCheck, badge: "Forms", title: "Validated forms",
+            summary: "Fields and rules declared once, checked on the server, errors shown in place."
         ),
     ]
 
     var body: some HTML {
         Section {
             H2("Why Nebula").class("text-2xl font-semibold")
-            Div {
+            // As many columns as fit, each at least 240 points wide: no breakpoints.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 24)], alignment: .leading, spacing: 24) {
                 for feature in features {
                     Article {
-                        Span(feature.badge)
-                            .class("rounded-full bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700")
+                        HStack(spacing: 8) {
+                            Icon(feature.icon).size(20).foregroundStyle(Color("#4f46e5"))
+                            Span(feature.badge)
+                                .class("rounded-full bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700")
+                        }
                         H3(feature.title).class("mt-3 text-lg font-semibold")
-                        P(feature.summary).class("mt-2 text-slate-600")
+                        P(feature.summary).class("mt-2 text-slate-600").lineLimit(3)
                     }
-                    .class("rounded-xl border border-slate-200 bg-white p-6 shadow-sm")
+                    .class("h-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm")
                 }
             }
-            .class("mt-6 grid gap-6 md:grid-cols-3")
+            .class("mt-6")
+            .frame(maxWidth: .infinity)
         }
         .class("mt-16")
     }

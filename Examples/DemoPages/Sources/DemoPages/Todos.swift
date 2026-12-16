@@ -1,3 +1,4 @@
+import NebulaIcons
 import NebulaUI
 
 extension LiveChannel {
@@ -132,7 +133,7 @@ public struct TodoForm: HTML {
                 .labelClass("sr-only")
                 .inputClass("w-full rounded-md border border-slate-300 px-3 py-2 aria-invalid:border-red-500")
                 .errorClass("mt-1 text-sm text-red-600")
-            Button("Add")
+            Button { IconLabel("Add", icon: .plus) }
                 .type("submit")
                 .class("rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-500")
         }
@@ -170,7 +171,7 @@ public struct TodoList: HTML {
             Div {
                 Span(remaining == 1 ? "1 item left" : "\(remaining) items left")
                 if done > 0 {
-                    Button("Clear done (\(done))")
+                    Button { IconLabel("Clear done (\(done))", icon: .listX) }
                         .type("button")
                         .onClick(DemoActions.clearDone)
                         .class("hover:text-slate-900")
@@ -199,10 +200,9 @@ struct TodoRow: HTML {
             Span(todo.title)
                 .class("flex-1")
                 .class("text-slate-400 line-through", when: todo.isDone)
-            Button("✕")
+            Button { Icon(.trash2, label: "Delete: \(todo.title)") }
                 .type("button")
                 .onClick(DemoActions.deleteTodo, todo.id)
-                .aria("label", "Delete: \(todo.title)")
                 .class("px-2 text-slate-400 hover:text-red-600")
         }
         .class("flex items-center gap-3 py-2")

@@ -18,6 +18,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Nebula", package: "Nebula"),
                 .product(name: "NebulaUI", package: "Nebula"),
+                .product(name: "NebulaIcons", package: "Nebula"),
             ]
         )
     ]
