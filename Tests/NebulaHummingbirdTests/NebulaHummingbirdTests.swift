@@ -42,6 +42,10 @@ private let actions: [any ServerAction] = [
     Action(responding: "greet") { context in
         .html(htmx: HXResponse().trigger("greeted")) { P("Hi, \(context.form["name"] ?? "")") }
     },
+    Action(responding: "whoami") { context in
+        let hasContext = context.requestContext(as: BasicRequestContext.self) != nil
+        return .html { P("\(context.request.uri.path) \(hasContext)") }
+    },
 ]
 
 private enum NameForm {
@@ -54,6 +58,7 @@ private enum NameForm {
         router.serveNebulaScripts()
         router.serveLive(liveHub)
         router.serveActions(actions)
+        router.serveActions(actions, at: "/open", requiresHTMXHeader: false)
         router.get("/") { _, _ in
             HTMLResponse { P("Hello") }
         }
@@ -144,7 +149,9 @@ private enum NameForm {
 
     @Test func runsServerActions() async throws {
         try await makeApp().test(.router) { client in
-            let form: HTTPFields = [.contentType: "application/x-www-form-urlencoded"]
+            let form: HTTPFields = [
+                .contentType: "application/x-www-form-urlencoded", HTTPField.Name("HX-Request")!: "true",
+            ]
             func post(_ path: String, _ body: String) async throws -> TestResponse {
                 try await client.execute(uri: path, method: .post, headers: form, body: ByteBuffer(string: body))
             }
@@ -160,10 +167,29 @@ private enum NameForm {
             #expect(greeted.headers[HTTPField.Name("HX-Trigger")!] == "greeted")
             #expect(greeted.headers[.contentType]?.hasPrefix("text/html") == true)
 
+            // The action reads Hummingbird's request and request context.
+            #expect(
+                String(buffer: try await post("/_nebula/actions/whoami", "").body)
+                    == "<p>/_nebula/actions/whoami true</p>")
             // A click sends no body.
-            #expect(try await client.execute(uri: "/_nebula/actions/greet", method: .post).status == .ok)
+            let click: HTTPFields = [HTTPField.Name("HX-Request")!: "true"]
+            #expect(
+                try await client.execute(uri: "/_nebula/actions/greet", method: .post, headers: click).status == .ok)
             #expect(try await post("/_nebula/actions/count.add", "value=many").status == .badRequest)
             #expect(try await post("/_nebula/actions/missing", "").status == .notFound)
+        }
+    }
+
+    @Test func refusesActionsFromOtherClients() async throws {
+        try await makeApp().test(.router) { client in
+            // A plain form from another site cannot add HX-Request.
+            let form: HTTPFields = [.contentType: "application/x-www-form-urlencoded"]
+            let refused = try await client.execute(
+                uri: "/_nebula/actions/count.add", method: .post, headers: form, body: ByteBuffer(string: "value=1"))
+            #expect(refused.status == .forbidden)
+            let open = try await client.execute(
+                uri: "/open/count.add", method: .post, headers: form, body: ByteBuffer(string: "value=0"))
+            #expect(open.status == .noContent)
         }
     }
 

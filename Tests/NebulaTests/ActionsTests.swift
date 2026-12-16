@@ -45,6 +45,13 @@ private func context(_ form: FormValues = [:]) -> ActionContext {
         #expect(result.htmx.headers.contains { $0.name == "HX-Reswap" })
     }
 
+    @Test func contextsCarryTheServersRequest() {
+        let context = ActionContext(form: [:], htmx: HXRequest { _ in nil }, request: 42)
+        #expect(context.underlyingRequest(as: Int.self) == 42)
+        #expect(context.underlyingRequest(as: String.self) == nil)
+        #expect(ActionContext(form: [:], htmx: HXRequest { _ in nil }).underlyingRequest(as: Int.self) == nil)
+    }
+
     @Test func actionsKnowTheirPath() {
         let action = Action("todo.delete", input: Int.self) { _, _ in }
         #expect(action.path() == "/_nebula/actions/todo.delete")

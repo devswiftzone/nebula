@@ -40,6 +40,9 @@ private let actions: [any ServerAction] = [
     Action(responding: "greet") { context in
         .html(htmx: HXResponse().trigger("greeted")) { P("Hi, \(context.form["name"] ?? "")") }
     },
+    Action(responding: "whoami") { context in
+        .html { P(context.request.parameters.get("action") ?? "") }
+    },
 ]
 
 private enum NameForm {
@@ -75,6 +78,7 @@ private func routes(_ app: Application, liveHub: LiveHub) {
     app.serveNebulaScripts()
     app.serveLive(liveHub)
     app.serveActions(actions)
+    app.serveActions(actions, at: "/open", requiresHTMXHeader: false)
     app.post("form") { request in
         let validation = FormValidation(try await request.formValues(), fields: [NameForm.name])
         guard validation.isValid else {
@@ -221,21 +225,38 @@ private func withRoutes(
 
     @Test func runsServerActions() async throws {
         try await withRoutes { get in
-            let added = try await get.post("/_nebula/actions/count.add", form: "value=5")
+            let htmx = ["Content-Type": "application/x-www-form-urlencoded", "HX-Request": "true"]
+            func post(_ path: String, _ body: String?) async throws -> TestResponse {
+                try await get.send("POST", path, htmx, body)
+            }
+
+            let added = try await post("/_nebula/actions/count.add", "value=5")
             #expect(added.status == 204)
             #expect(added.body.isEmpty)
             #expect(await actionCounter.total == 5)
 
-            let greeted = try await get.post("/_nebula/actions/greet", form: "name=%3CAda%3E")
+            let greeted = try await post("/_nebula/actions/greet", "name=%3CAda%3E")
             #expect(greeted.status == 200)
             #expect(greeted.body == "<p>Hi, &lt;Ada&gt;</p>")
             #expect(greeted.header("HX-Trigger") == "greeted")
             #expect(greeted.header("Content-Type")?.hasPrefix("text/html") == true)
 
+            // The action reads Vapor's request.
+            #expect(try await post("/_nebula/actions/whoami", nil).body == "<p>whoami</p>")
             // A click sends no body.
-            #expect(try await get.send("POST", "/_nebula/actions/greet", [:], nil).status == 200)
-            #expect(try await get.post("/_nebula/actions/count.add", form: "value=many").status == 400)
-            #expect(try await get.post("/_nebula/actions/missing", form: "").status == 404)
+            #expect(try await get.send("POST", "/_nebula/actions/greet", ["HX-Request": "true"], nil).status == 200)
+            #expect(try await post("/_nebula/actions/count.add", "value=many").status == 400)
+            #expect(try await post("/_nebula/actions/missing", "").status == 404)
+        }
+    }
+
+    @Test func refusesActionsFromOtherClients() async throws {
+        try await withRoutes { get in
+            // A plain form from another site cannot add HX-Request.
+            let refused = try await get.post("/_nebula/actions/count.add", form: "value=1")
+            #expect(refused.status == 403)
+            let open = try await get.post("/open/count.add", form: "value=0")
+            #expect(open.status == 204)
         }
     }
 

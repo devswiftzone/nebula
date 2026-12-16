@@ -336,22 +336,46 @@ extension RoutesBuilder {
     ///
     /// Each action is served at `path/name`. An unknown name answers 404, and a
     /// value that does not convert to the action's input answers 400.
-    public func serveActions(_ actions: any ServerAction..., at path: String = ActionRegistry.defaultPath) {
-        serveActions(actions, at: path)
+    ///
+    /// Requests without the `HX-Request` header answer 403, so another site cannot
+    /// make a browser run an action with a plain form: a cross-site request cannot
+    /// add the header without the server's CORS consent. Pass
+    /// `requiresHTMXHeader: false` only for clients that are not htmx.
+    ///
+    /// To let only signed-in users run the actions, serve them in a group with your
+    /// authentication middleware, and check permissions in each action with
+    /// `context.request`:
+    ///
+    /// ```swift
+    /// app.grouped(UserSessionAuthenticator(), User.guardMiddleware()).serveActions(actions)
+    /// ```
+    public func serveActions(
+        _ actions: any ServerAction...,
+        at path: String = ActionRegistry.defaultPath,
+        requiresHTMXHeader: Bool = true
+    ) {
+        serveActions(actions, at: path, requiresHTMXHeader: requiresHTMXHeader)
     }
 
-    /// Serves server actions at `path`. See ``serveActions(_:at:)-(ServerAction...,_)``.
-    public func serveActions(_ actions: [any ServerAction], at path: String = ActionRegistry.defaultPath) {
+    /// Serves server actions at `path`, as the variadic `serveActions` does.
+    public func serveActions(
+        _ actions: [any ServerAction],
+        at path: String = ActionRegistry.defaultPath,
+        requiresHTMXHeader: Bool = true
+    ) {
         let registry = ActionRegistry(actions)
         // The element type is inferred, as Vapor 5 does not re-export `PathComponent`.
         let group = grouped(path.split(separator: "/").map { .init(stringLiteral: String($0)) })
         group.post(":action") { request -> Response in
+            if requiresHTMXHeader, !request.htmx.isRequest {
+                throw Abort(.forbidden)
+            }
             guard let name = request.parameters.get("action") else {
                 throw Abort(.notFound)
             }
             // An action run by a click sends no body.
             let form = (try? await request.formValues()) ?? FormValues()
-            let context = ActionContext(form: form, htmx: request.htmx)
+            let context = ActionContext(form: form, htmx: request.htmx, request: request)
             do {
                 guard let result = try await registry.run(name, context: context) else {
                     throw Abort(.notFound)
@@ -361,5 +385,29 @@ extension RoutesBuilder {
                 throw Abort(.badRequest)
             }
         }
+    }
+}
+
+extension ActionContext {
+    /// The Vapor request that ran the action, to read the signed-in user or the
+    /// session before changing anything:
+    ///
+    /// ```swift
+    /// let deleteTodo = Action("todo.delete", input: Int.self) { id, context in
+    ///     let user = try context.request.auth.require(User.self)
+    ///     guard try await Todo.find(id, on: context.request.db)?.$owner.id == user.id else {
+    ///         throw Abort(.forbidden)
+    ///     }
+    ///     // …
+    /// }
+    /// ```
+    ///
+    /// Only a context made by `serveActions` has one; reading it in another, such as
+    /// one a test made, stops the program.
+    public var request: Request {
+        guard let request = underlyingRequest(as: Request.self) else {
+            preconditionFailure("This ActionContext has no Vapor request: it was not made by serveActions.")
+        }
+        return request
     }
 }

@@ -27,17 +27,30 @@ public struct NoInput: ActionInput {
 }
 
 /// What an action knows about the request that ran it.
+///
+/// Use the server's request to check who is asking before changing anything:
+/// `context.request` in NebulaVapor, and `context.request` and
+/// `context.requestContext(as:)` in NebulaHummingbird.
 public struct ActionContext: Sendable {
     /// The values sent with the request: the fields of the form, for an action run
     /// from a form, and the action's input under `value`.
     public let form: FormValues
     /// The htmx headers of the request.
     public let htmx: HXRequest
+    private let underlyingRequest: (any Sendable)?
 
-    /// Creates a context. The server integrations make it for you.
-    public init(form: FormValues, htmx: HXRequest) {
+    /// Creates a context. The server integrations make it for you, with their own
+    /// request in `request`; tests can leave it out.
+    public init(form: FormValues, htmx: HXRequest, request: (any Sendable)? = nil) {
         self.form = form
         self.htmx = htmx
+        self.underlyingRequest = request
+    }
+
+    /// The server's own request, if it is of type `type`. The server integrations
+    /// wrap this in a typed property.
+    public func underlyingRequest<Request>(as type: Request.Type) -> Request? {
+        underlyingRequest as? Request
     }
 }
 
@@ -101,8 +114,12 @@ public enum ActionError: Error, Equatable, Sendable {
 /// Input().type("checkbox").onChange(toggle, todo.id)
 /// ```
 ///
-/// Names must be unique among the actions you serve. Anyone can run a served
-/// action, like any route, so check permissions inside it.
+/// Names must be unique among the actions you serve.
+///
+/// The page sends the action's input, so a user can change it: anyone can post
+/// `value=8` instead of `value=7`. Treat it like any other request data, and check
+/// in the action that the user may do what it asks, with the server's request in
+/// the ``ActionContext``.
 public struct Action<Input: ActionInput>: ServerAction {
     /// The action's name, which is part of its URL.
     public let name: String

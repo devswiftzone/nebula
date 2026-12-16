@@ -181,21 +181,49 @@ extension RouterMethods {
     ///
     /// Each action is served at `path/name`. An unknown name answers 404, and a
     /// value that does not convert to the action's input answers 400.
+    ///
+    /// Requests without the `HX-Request` header answer 403, so another site cannot
+    /// make a browser run an action with a plain form: a cross-site request cannot
+    /// add the header without the server's CORS consent. Pass
+    /// `requiresHTMXHeader: false` only for clients that are not htmx.
+    ///
+    /// To let only signed-in users run the actions, serve them in a group with your
+    /// authentication middleware, and check permissions in each action with
+    /// `context.requestContext(as:)`:
+    ///
+    /// ```swift
+    /// router.group().add(middleware: SessionAuthenticator(users: users)).serveActions(actions)
+    /// ```
     @discardableResult
-    public func serveActions(_ actions: any ServerAction..., at path: String = ActionRegistry.defaultPath) -> Self {
-        serveActions(actions, at: path)
+    public func serveActions(
+        _ actions: any ServerAction...,
+        at path: String = ActionRegistry.defaultPath,
+        requiresHTMXHeader: Bool = true
+    ) -> Self {
+        serveActions(actions, at: path, requiresHTMXHeader: requiresHTMXHeader)
     }
 
-    /// Serves server actions at `path`. See ``serveActions(_:at:)-(ServerAction...,_)``.
+    /// Serves server actions at `path`, as the variadic `serveActions` does.
     @discardableResult
-    public func serveActions(_ actions: [any ServerAction], at path: String = ActionRegistry.defaultPath) -> Self {
+    public func serveActions(
+        _ actions: [any ServerAction],
+        at path: String = ActionRegistry.defaultPath,
+        requiresHTMXHeader: Bool = true
+    ) -> Self {
         let registry = ActionRegistry(actions)
         let route = path.hasSuffix("/") ? path + ":action" : path + "/:action"
         return post(RouterPath(route)) { request, context -> Response in
+            if requiresHTMXHeader, !request.htmx.isRequest {
+                throw HTTPError(.forbidden)
+            }
             let name = try context.parameters.require("action")
             // An action run by a click sends no body.
             let form = (try? await request.formValues()) ?? FormValues()
-            let actionContext = ActionContext(form: form, htmx: request.htmx)
+            let actionContext = ActionContext(
+                form: form,
+                htmx: request.htmx,
+                request: HummingbirdActionRequest(request: request, context: context)
+            )
             let result: ActionResult
             do {
                 guard let found = try await registry.run(name, context: actionContext) else {
@@ -221,5 +249,40 @@ extension RouterMethods {
                 body: ResponseBody(byteBuffer: ByteBuffer(bytes: bytes))
             )
         }
+    }
+}
+
+/// The request and request context an action runs with.
+struct HummingbirdActionRequest: Sendable {
+    let request: Request
+    let context: any RequestContext
+}
+
+extension ActionContext {
+    /// The Hummingbird request that ran the action.
+    ///
+    /// Only a context made by `serveActions` has one; reading it in another, such as
+    /// one a test made, stops the program.
+    public var request: Request {
+        guard let source = underlyingRequest(as: HummingbirdActionRequest.self) else {
+            preconditionFailure("This ActionContext has no Hummingbird request: it was not made by serveActions.")
+        }
+        return source.request
+    }
+
+    /// The router's request context, if it is of type `type`: read the signed-in
+    /// user from it before changing anything.
+    ///
+    /// ```swift
+    /// let deleteTodo = Action("todo.delete", input: Int.self) { id, context in
+    ///     guard let user = context.requestContext(as: AppRequestContext.self)?.identity else {
+    ///         throw HTTPError(.unauthorized)
+    ///     }
+    ///     guard try await todos.owner(of: id) == user.id else { throw HTTPError(.forbidden) }
+    ///     // …
+    /// }
+    /// ```
+    public func requestContext<Context: RequestContext>(as type: Context.Type) -> Context? {
+        underlyingRequest(as: HummingbirdActionRequest.self)?.context as? Context
     }
 }
