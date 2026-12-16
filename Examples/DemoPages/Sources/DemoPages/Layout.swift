@@ -107,6 +107,27 @@ public struct GuidePage: HTML {
             .card()
             .tint(.brand)
             .padding(.top, 32)
+            VStack(alignment: .leading, spacing: 12) {
+                H2("Lists").font(.headline)
+                P(
+                    "A List in the inset grouped style: each section is a card, with its header above and its footer below."
+                )
+                .foregroundStyle(.mutedText)
+                List {
+                    Section("About") {
+                        LabeledContent("Framework", value: "Nebula")
+                        LabeledContent("Runtime", value: "htmx + Alpine.js")
+                    }
+                    Section("Inbox", footer: "Badges show counts; zero shows nothing.") {
+                        Text("Unread").badge(3)
+                        Text("Flagged").badge("New")
+                        Text("Archived").badge(0)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .card()
+            .uiStyle(UIStyle().setting("margin-top", "24px"))
         }
     }
 }

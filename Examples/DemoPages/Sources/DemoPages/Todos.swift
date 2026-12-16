@@ -162,14 +162,15 @@ public struct TodoList: HTML {
         let done = todos.count - remaining
         return Div {
             if todos.isEmpty {
-                P("Nothing to do yet.").class("py-6 text-center text-sm text-slate-500 dark:text-slate-400")
-            } else {
-                Ul {
-                    ForEach(todos) { todo in
-                        TodoRow(todo: todo)
-                    }
+                ContentUnavailableView("Nothing to do yet", description: "Add a to-do above.") {
+                    Icon(.listX)
                 }
-                .class("divide-y divide-slate-100")
+            } else {
+                List(todos) { todo in
+                    TodoRow(todo: todo)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                }
+                .listStyle(.plain)
             }
             Div {
                 Span(remaining == 1 ? "1 item left" : "\(remaining) items left")
@@ -202,7 +203,7 @@ struct TodoRow: HTML {
     var todo: Todo
 
     var body: some HTML {
-        Li {
+        Div {
             Input()
                 .type("checkbox")
                 .checked(todo.isDone)
@@ -217,6 +218,6 @@ struct TodoRow: HTML {
                 .onClick(DemoActions.deleteTodo, todo.id)
                 .class("px-2 text-slate-400 hover:text-red-600")
         }
-        .class("flex items-center gap-3 py-2")
+        .class("flex items-center gap-3")
     }
 }
