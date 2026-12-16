@@ -6,6 +6,25 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-16
+
+### Added
+
+- NebulaUI shapes: `Rectangle`, `RoundedRectangle`, `Circle`, `Ellipse` and
+  `Capsule`, with `fill(_:)` and `stroke(_:lineWidth:)`.
+- Gradients: `LinearGradient`, `RadialGradient` and `AngularGradient`, with
+  `Gradient`, `Gradient.Stop`, `UnitPoint` and `Angle`, for `background`, `fill`
+  and `foregroundStyle`. Materials, such as `.background(.ultraThinMaterial)`.
+- Layers: `overlay(alignment:content:)` and `background(alignment:content:)`.
+- `clipShape(_:)`, `clipped()`, `rotationEffect(_:)`, `zIndex(_:)`,
+  `aspectRatio(_:contentMode:)` for any view, and the filters `blur(radius:)`,
+  `grayscale(_:)`, `saturation(_:)`, `brightness(_:)` and `contrast(_:)`.
+
+### Changed
+
+- `Image.ContentMode` is now the top-level `ContentMode`; the old name still works.
+- The demos' NebulaUI card uses gradients, round swatches and an overlay.
+
 ## [0.3.2] - 2026-12-16
 
 ### Added
@@ -137,7 +156,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.3.2...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.3.3...HEAD
+[0.3.3]: https://github.com/devswiftzone/nebula/compare/0.3.2...0.3.3
 [0.3.2]: https://github.com/devswiftzone/nebula/compare/0.3.1...0.3.2
 [0.3.1]: https://github.com/devswiftzone/nebula/compare/0.3.0...0.3.1
 [0.3.0]: https://github.com/devswiftzone/nebula/compare/0.2.0...0.3.0
