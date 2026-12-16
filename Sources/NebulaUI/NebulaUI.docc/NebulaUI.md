@@ -5,7 +5,7 @@ code from browser events.
 
 ## Overview
 
-NebulaUI adds stacks, colors and view modifiers to Nebula. They write inline
+NebulaUI adds stacks, colors, view modifiers and controls to Nebula. They write inline
 styles, so a page needs no CSS framework and no build step:
 
 ```swift
@@ -50,6 +50,21 @@ element, and mixes with CSS classes such as Tailwind's.
 - <doc:Layout>
 - <doc:Styling>
 - <doc:Interactions>
+- <doc:Controls>
+
+### Controls
+
+- ``Toggle``
+- ``Slider``
+- ``Stepper``
+- ``Picker``
+- ``PickerOption``
+- ``PickerStyle``
+- ``ProgressView``
+- ``DisclosureGroup``
+- ``Menu``
+- ``ButtonStyle``
+- ``TextFieldStyle``
 
 ### Layout
 

@@ -45,7 +45,7 @@ Nebula needs Swift 6.2 or later, on macOS 14+ or Linux. Add it to `Package.swift
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.1"),
+    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.2"),
 ],
 targets: [
     .executableTarget(
@@ -65,7 +65,7 @@ Pick the product that matches your server:
 | `NebulaAssets` | The embedded htmx and Alpine.js scripts, to serve them from another framework. |
 | `NebulaVapor` | Nebula, plus `HTMLResponse`, `request.htmx` and script serving for Vapor. |
 | `NebulaHummingbird` | The same for Hummingbird 2. |
-| `NebulaUI` | SwiftUI-like stacks, colors and modifiers, hover styles, and events that run server actions. |
+| `NebulaUI` | SwiftUI-like stacks, colors, modifiers and controls, hover styles, and events that run server actions. |
 
 `NebulaVapor`, `NebulaHummingbird` and `NebulaUI` re-export `Nebula`, so one import is enough.
 
@@ -129,7 +129,7 @@ app.get("about") { _ in AboutPage() }
 trait; the API is the same, and the build stops with a clear error if you forget it:
 
 ```swift
-.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.1", traits: ["Vapor5"]),
+.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.2", traits: ["Vapor5"]),
 ```
 
 ## Hummingbird
@@ -238,6 +238,19 @@ app.serveActions(increment)
 
 Put `UIStyles()` once in the page's `<head>`, next to `NebulaScripts()`.
 
+Controls run an action with their new value, and the server sends the new state to
+every open page:
+
+```swift
+Toggle("Notifications", isOn: settings.notifications, action: setNotifications)
+Slider("Volume", value: settings.volume, in: 0...100, action: setVolume)
+Stepper("Text size", value: settings.fontSize, in: 12...24, action: setFontSize)
+Picker("Theme", selection: settings.theme, options: themes, action: setTheme).pickerStyle(.segmented)
+```
+
+There are also `ProgressView`, `DisclosureGroup`, `Menu`, `buttonStyle(_:)`,
+`textFieldStyle(_:)` and `tint(_:)`.
+
 ## Alpine.js
 
 ```swift
@@ -260,10 +273,10 @@ Div {
 - [Documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebula):
   getting started, components, htmx, Alpine.js, Vapor and Hummingbird.
 - [NebulaUI documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebulaui):
-  layout, styling and interactions.
+  layout, styling, interactions and controls.
 - [`Examples/VaporDemo`](Examples/VaporDemo) and
   [`Examples/HummingbirdDemo`](Examples/HummingbirdDemo): the same live counter,
-  live to-do list, NebulaUI card and Alpine.js dropdown on each server.
+  live to-do list, NebulaUI card, live settings and Alpine.js dropdown on each server.
 
 ## Updating htmx and Alpine.js
 
