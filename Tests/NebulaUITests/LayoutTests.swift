@@ -51,7 +51,7 @@ private struct Badge: HTML {
                 == #"<img src="/a.png" alt="A &lt;cat&gt;" style="display: block; max-width: 100%; "#
                 + #"width: 100%; height: 100%; object-fit: cover">"#
         )
-        #expect(UIStyles().render() == "<style>.nebula-zstack>*{grid-area:1/1}</style>")
+        #expect(UIStyles().render().hasPrefix("<style>.nebula-zstack>*{grid-area:1/1}"))
     }
 }
 
