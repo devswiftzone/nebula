@@ -83,8 +83,7 @@ extension UIStyle {
     }
 
     private func addingFilter(_ function: String) -> UIStyle {
-        let current = declarations.first { $0.property == "filter" }?.value
-        return setting("filter", current.map { $0 + " " + function } ?? function)
+        appending(function, to: "filter")
     }
 }
 
@@ -126,14 +125,19 @@ extension AttributedHTML {
     /// Writes the filters as one declaration, so chained filters add up instead of
     /// replacing each other.
     private func addingFilter(_ add: (UIStyle) -> UIStyle) -> Self {
-        let filters = add(UIStyle()).declarations.first?.value ?? ""
+        appendingStyle(add(UIStyle()).declarations.first?.value ?? "", to: "filter")
+    }
+
+    /// Adds `value` to a property of the `style` attribute that takes a list, such
+    /// as `filter`, or sets the property when the element does not have it.
+    func appendingStyle(_ value: String, to property: String) -> Self {
         var copy = self
         let style = (attributes["style"] ?? nil) ?? ""
         var parts = style.split(separator: "; ").map(String.init)
-        if let index = parts.lastIndex(where: { $0.hasPrefix("filter: ") }) {
-            parts[index] += " " + filters
+        if let index = parts.lastIndex(where: { $0.hasPrefix(property + ": ") }) {
+            parts[index] += " " + value
         } else {
-            parts.append("filter: " + filters)
+            parts.append(property + ": " + value)
         }
         copy.attributes.remove("style")
         copy.attributes.set(HTMLAttribute("style", parts.joined(separator: "; ")))

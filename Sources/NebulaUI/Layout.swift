@@ -183,6 +183,8 @@ public struct UIStyles: HTML, Sendable {
         + ".nebula-progress-indeterminate{animation:nebula-progress 1.2s ease-in-out infinite}"
         + "@media (prefers-reduced-motion:reduce){.nebula-progress-indeterminate{animation:none;opacity:.5}}"
         + ".nebula-overlay{pointer-events:none}.nebula-overlay>*{pointer-events:auto}"
+        + ".nebula-grid-row>*{display:table-cell;text-align:var(--nebula-grid-align);"
+        + "vertical-align:var(--nebula-grid-valign)}"
 
     /// Creates the `<style>` element.
     public init() {}
