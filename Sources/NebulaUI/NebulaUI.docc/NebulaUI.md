@@ -1,0 +1,79 @@
+# ``NebulaUI``
+
+Lay out and style pages with SwiftUI-like views and modifiers, and run server
+code from browser events.
+
+## Overview
+
+NebulaUI adds stacks, colors and view modifiers to Nebula. They write inline
+styles, so a page needs no CSS framework and no build step:
+
+```swift
+import NebulaUI
+
+struct ProfileCard: HTML {
+    var name: String
+
+    var body: some HTML {
+        HStack(spacing: 12) {
+            Image("/avatar.png", alt: "").frame(width: 48, height: 48).cornerRadius(24)
+            VStack(alignment: .leading, spacing: 2) {
+                Span(name).font(.headline)
+                Span("Online").font(.caption).foregroundStyle(.green)
+            }
+            Spacer()
+            Button("Follow")
+                .padding(.horizontal, 12)
+                .background(.blue)
+                .foregroundStyle(.white)
+                .cornerRadius(8)
+                .hoverStyle { $0.background(.indigo) }
+                .onClick(follow, name)
+        }
+        .padding()
+    }
+}
+```
+
+`.hoverStyle` changes the style in the browser, with Alpine.js. `.onClick` and
+the other event modifiers run a server action, which usually sends the new HTML
+to every open page through a live region. Put `UIStyles` once in the page's
+`<head>`, next to `NebulaScripts`.
+
+NebulaUI re-exports Nebula, so one import is enough. It works with any Nebula
+element, and mixes with CSS classes such as Tailwind's.
+
+## Topics
+
+### Essentials
+
+- <doc:Layout>
+- <doc:Styling>
+- <doc:Interactions>
+
+### Layout
+
+- ``VStack``
+- ``HStack``
+- ``ZStack``
+- ``Spacer``
+- ``Divider``
+- ``Image``
+- ``UIStyles``
+- ``UIContainer``
+
+### Values
+
+- ``Length``
+- ``Edge``
+- ``HorizontalAlignment``
+- ``VerticalAlignment``
+- ``Alignment``
+- ``TextAlignment``
+- ``Color``
+- ``Font``
+
+### Styles and events
+
+- ``UIStyle``
+- ``UIEvent``

@@ -70,7 +70,7 @@ jobs:
         run: >
           swift format lint --strict --recursive
           Package.swift Tests Examples/*/Sources
-          Sources/Nebula Sources/NebulaVapor Sources/NebulaHummingbird
+          Sources/Nebula Sources/NebulaVapor Sources/NebulaHummingbird Sources/NebulaUI
           Sources/NebulaAssets/NebulaAssets.swift
 
   docs:
@@ -83,6 +83,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate documentation
         run: |
-          for target in Nebula NebulaVapor NebulaHummingbird; do
+          for target in Nebula NebulaVapor NebulaHummingbird NebulaUI; do
             swift package generate-documentation --target "$target" --warnings-as-errors
           done

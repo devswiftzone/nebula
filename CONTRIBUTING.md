@@ -34,7 +34,7 @@ swift build --package-path Examples/HummingbirdDemo
 
 swift format lint --strict --recursive \
   Package.swift Tests Examples/*/Sources \
-  Sources/Nebula Sources/NebulaVapor Sources/NebulaHummingbird \
+  Sources/Nebula Sources/NebulaVapor Sources/NebulaHummingbird Sources/NebulaUI \
   Sources/NebulaAssets/NebulaAssets.swift
 
 # Documentation (the DocC plugin is only added when NEBULA_DOCS is set)
@@ -45,8 +45,8 @@ NEBULA_DOCS=1 swift package generate-documentation --target Nebula --warnings-as
 
 ## Guidelines
 
-- `Nebula` has no dependencies and does not import Foundation. Keep it that way;
-  framework-specific code belongs in `NebulaVapor` or `NebulaHummingbird`.
+- `Nebula` and `NebulaUI` have no dependencies and do not import Foundation. Keep it
+  that way; framework-specific code belongs in `NebulaVapor` or `NebulaHummingbird`.
 - Document every public declaration with `///`, and add a test for every
   behaviour change.
 - Text and attribute values must always be escaped. Only `RawHTML` writes

@@ -31,6 +31,8 @@ struct Counter: HTML {
   with typed values, and htmx request and response headers are typed too.
 - **Forms and validation.** Rules declared once are checked by the browser and
   again on the server, which answers with the form and its errors.
+- **SwiftUI-like views.** `NebulaUI` has `VStack`, `HStack`, `ZStack`, `Color` and
+  modifiers such as `.padding()` and `.background(.blue)`, written as inline styles.
 - **Live updates.** `Live` regions change on every open page when the server
   sends new HTML, over server-sent events.
 - **Nothing to deploy.** htmx and Alpine.js are embedded in the binary and
@@ -43,7 +45,7 @@ Nebula needs Swift 6.2 or later, on macOS 14+ or Linux. Add it to `Package.swift
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.1.0"),
+    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.0"),
 ],
 targets: [
     .executableTarget(
@@ -63,8 +65,9 @@ Pick the product that matches your server:
 | `NebulaAssets` | The embedded htmx and Alpine.js scripts, to serve them from another framework. |
 | `NebulaVapor` | Nebula, plus `HTMLResponse`, `request.htmx` and script serving for Vapor. |
 | `NebulaHummingbird` | The same for Hummingbird 2. |
+| `NebulaUI` | SwiftUI-like stacks, colors and modifiers, hover styles, and events that run server actions. |
 
-`NebulaVapor` and `NebulaHummingbird` re-export `Nebula`, so one import is enough.
+`NebulaVapor`, `NebulaHummingbird` and `NebulaUI` re-export `Nebula`, so one import is enough.
 
 ## A page
 
@@ -126,7 +129,7 @@ app.get("about") { _ in AboutPage() }
 trait; the API is the same, and the build stops with a clear error if you forget it:
 
 ```swift
-.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.1.0", traits: ["Vapor5"]),
+.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.0", traits: ["Vapor5"]),
 ```
 
 ## Hummingbird
@@ -197,6 +200,44 @@ app.post("counter", "increment") { _ in
 }
 ```
 
+## NebulaUI
+
+Lay out and style pages with SwiftUI-like views, and run server code from events:
+
+```swift
+import NebulaUI
+
+let increment = Action("counter.increment") { _ in
+    let count = await counter.increment()
+    await LiveHub.shared.send(.counter) { Counter(count: count) }   // every open page
+}
+
+struct Counter: HTML {
+    var count: Int
+
+    var body: some HTML {
+        HStack(spacing: 12) {
+            Span("\(count)").font(.largeTitle.bold())
+            Spacer()
+            Button("+1")
+                .padding(.horizontal, 16)
+                .background(.indigo)
+                .foregroundStyle(.white)
+                .cornerRadius(8)
+                .hoverStyle { $0.background(.blue).scaleEffect(1.05) }   // in the browser
+                .onClick(increment)                                      // on the server
+        }
+        .padding()
+    }
+}
+
+// On the server
+app.serveLive()
+app.serveActions(increment)
+```
+
+Put `UIStyles()` once in the page's `<head>`, next to `NebulaScripts()`.
+
 ## Alpine.js
 
 ```swift
@@ -218,9 +259,11 @@ Div {
 
 - [Documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebula):
   getting started, components, htmx, Alpine.js, Vapor and Hummingbird.
+- [NebulaUI documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebulaui):
+  layout, styling and interactions.
 - [`Examples/VaporDemo`](Examples/VaporDemo) and
   [`Examples/HummingbirdDemo`](Examples/HummingbirdDemo): the same live counter,
-  live to-do list and Alpine.js dropdown on each server.
+  live to-do list, NebulaUI card and Alpine.js dropdown on each server.
 
 ## Updating htmx and Alpine.js
 

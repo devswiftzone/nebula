@@ -29,7 +29,8 @@ struct TodoItem: HTML {
 htmx and Alpine.js attributes are typed modifiers, such as ``AttributedHTML/hxPost(_:)``
 and ``AttributedHTML/xData(_:)``, and both scripts ship inside the package, so a page
 needs no CDN. The `NebulaVapor` and `NebulaHummingbird` modules send pages
-from those frameworks and serve the scripts.
+from those frameworks and serve the scripts. The `NebulaUI` module adds
+SwiftUI-like stacks and modifiers, and events that run server actions.
 
 The `Nebula` module has no dependencies and does not use Foundation.
 
@@ -55,6 +56,7 @@ The `Nebula` module has no dependencies and does not use Foundation.
 - <doc:HTMX>
 - <doc:Alpine>
 - <doc:LiveUpdates>
+- <doc:ServerActions>
 - ``HTMXScript``
 - ``HTMXSSEScript``
 - ``AlpineScript``
