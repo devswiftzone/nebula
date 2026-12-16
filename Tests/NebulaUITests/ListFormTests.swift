@@ -172,3 +172,122 @@ import Testing
         #expect(!withIcon.contains("</p><p"))
     }
 }
+
+private struct Item: Identifiable {
+    let id: Int
+    let name: String
+}
+
+private let items = [Item(id: 1, name: "One"), Item(id: 2, name: "Two")]
+private let deleteItem = Action("items.delete", input: Int.self) { _, _ in }
+private let selectItem = Action("items.select", input: Int.self) { _, _ in }
+private let search = Action(responding: "items.search", input: String.self) { _, _ in .none }
+
+@Suite struct InteractiveListTests {
+    @Test func deleteButtons() {
+        let html = List(items) { Text($0.name) }.onDelete(deleteItem).listStyle(.plain).render()
+        #expect(
+            html.contains(
+                #"<li class="nebula-row nebula-swipe"><div class="nebula-swipe-track"><div class="nebula-row-content">One</div>"#
+                    + #"<div class="nebula-swipe-actions"><button type="button" class="nebula-delete" "#
+                    + #"style="--nebula-tint: #ff3b30" hx-post="/_nebula/actions/items.delete" hx-trigger="click" "#
+                    + #"hx-swap="none" hx-vals="{&quot;value&quot;:&quot;1&quot;}">Delete</button></div></div></li>"#
+            ))
+        #expect(html.contains("&quot;value&quot;:&quot;2&quot;"))
+        #expect(html.contains(".nebula-swipe:is(:hover,:focus-within) .nebula-swipe-actions{opacity:1}"))
+        #expect(html.contains("scroll-snap-type:x mandatory"))
+
+        // Rows without an id, and ids the action cannot take, get no button.
+        #expect(!List { Text("A") }.onDelete(deleteItem).render().contains("nebula-delete"))
+        let named = List(["a", "b"], id: \.self) { Text($0) }
+        #expect(!named.onDelete(deleteItem).render().contains("nebula-delete"))
+        #expect(
+            named.onDelete(Action("names.delete", input: String.self) { _, _ in }).render().contains("nebula-delete"))
+    }
+
+    @Test func deleteAsksFirst() {
+        let html = List(items) { Text($0.name) }.onDelete(deleteItem, label: "Remove", confirm: "Remove it?").render()
+        #expect(html.contains(#"x-data="{ nebulaConfirmDelete: false }" style="display: contents""#))
+        #expect(html.contains(#"x-on:click="nebulaConfirmDelete = true">Remove</button><dialog "#))
+        #expect(html.contains("Remove it?</h2>"))
+        #expect(html.contains(#"hx-post="/_nebula/actions/items.delete""#))
+        #expect(html.ranges(of: "<dialog").count == 2)
+    }
+
+    @Test func swipeActions() {
+        let html = List {
+            Text("Mail").swipeActions {
+                Button("Archive")
+                Button("Delete").tint(.red)
+            }
+            .listRowSeparator(.hidden)
+        }
+        .render()
+        #expect(
+            html.contains(
+                #"<li class="nebula-row nebula-swipe" data-separator="hidden"><div class="nebula-swipe-track">"#
+                    + #"<div class="nebula-row-content">Mail</div><div class="nebula-swipe-actions"><button>Archive</button>"#
+                    + #"<button style="--nebula-tint: #ff3b30">Delete</button></div></div></li>"#
+            ))
+        #expect(Text("Mail").swipeActions { Button("X") }.render() == "Mail")
+
+        // Swipe actions and a delete button share the row's trailing edge.
+        let both = List(items) { item in Text(item.name).swipeActions { Button("Pin") } }.onDelete(deleteItem).render()
+        #expect(both.contains(#"<button>Pin</button><button type="button" class="nebula-delete""#))
+    }
+
+    @Test func selection() {
+        let html = List(items, selection: 2, action: selectItem) { Text($0.name) }.listStyle(.plain).render()
+        #expect(
+            html.contains(
+                #"<li class="nebula-row nebula-selectable"><button type="button" class="nebula-row-button" aria-pressed="false" "#
+                    + #"hx-post="/_nebula/actions/items.select" hx-trigger="click" hx-swap="none" "#
+                    + #"hx-vals="{&quot;value&quot;:&quot;1&quot;}">One</button></li>"#
+            ))
+        #expect(html.contains(#"aria-pressed="true" hx-post="/_nebula/actions/items.select""#))
+        #expect(html.contains(".nebula-selectable:has(.nebula-row-button[aria-pressed=true])"))
+        #expect(
+            !List(items, selection: nil, action: selectItem) { Text($0.name) }.render().contains(
+                #"aria-pressed="true""#))
+    }
+
+    @Test func searchFields() {
+        let html = SearchField(text: "mi\"lk", prompt: "Search to-dos", action: search, target: "#todos").render()
+        #expect(html.contains(#"<input type="search" name="value" value="mi&quot;lk" placeholder="Search to-dos" "#))
+        #expect(
+            html.contains(#"aria-label="Search to-dos" autocomplete="off" hx-post="/_nebula/actions/items.search""#))
+        #expect(
+            html.contains(##"hx-trigger="input changed delay:300ms, search" hx-target="#todos" hx-swap="outerHTML""##))
+        #expect(html.contains(#"hx-sync="this:replace""#))
+        #expect(!html.contains("hx-vals"))
+
+        let live = SearchField(action: search, delay: .milliseconds(500)).render()
+        #expect(live.contains(#"delay:500ms, search" hx-swap="none""#))
+
+        let wrapped = Div {}.id("results").searchable(action: search, target: "#results").render()
+        #expect(wrapped.contains(#"<input type="search""#))
+        #expect(wrapped.contains(#"<div id="results"></div></div>"#))
+        #expect(wrapped.contains("align-items: stretch"))
+    }
+
+    @Test func formStyles() {
+        let html = Form {
+            Section("Profile") { Text("Name") }
+        }
+        .formStyle(.grouped)
+        .render()
+        let className = FormStyle.grouped.className
+        #expect(html.contains(#"<form class="\#(className)"><section class="nebula-section">"#))
+        #expect(html.contains(".\(className) .nebula-section-rows{background-color:light-dark("))
+        #expect(html.contains(".\(className) .nebula-row>label{display:flex !important"))
+        #expect(
+            html.contains("@media (max-width:639px){.\(className) .nebula-field{grid-template-columns:minmax(0,1fr)}}"))
+        #expect(FormStyle.columns.className != className)
+        #expect(FormStyle.columns.rule(for: "f").contains(".f .nebula-field>label{text-align:end}"))
+        #expect(
+            Div {}.formStyle(.columns).formStyle(.columns).render().ranges(
+                of: "{display:flex;flex-direction:column;gap:24px}"
+            )
+            .count == 1)
+    }
+}

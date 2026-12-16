@@ -5,23 +5,50 @@
 
 /// One row or section of a ``List`` or a `Section`, as ``ListBuilder`` collects it.
 public struct ListItem {
-    let content: AnyHTML
+    var content: AnyHTML
     var rowAttributes: HTMLAttributes
     let isSection: Bool
+    /// The buttons at the row's trailing edge: its swipe actions, and its delete button.
+    var trailingActions: [AnyHTML]
+    /// The id of the element of the list's data the row shows, as text.
+    var id: String?
+    var isSelectable = false
 
-    init(_ content: some HTML, rowAttributes: HTMLAttributes = HTMLAttributes(), isSection: Bool = false) {
+    init(
+        _ content: some HTML,
+        rowAttributes: HTMLAttributes = HTMLAttributes(),
+        isSection: Bool = false,
+        trailingActions: [AnyHTML] = []
+    ) {
         self.content = AnyHTML(content)
         self.rowAttributes = rowAttributes
         self.isSection = isSection
+        self.trailingActions = trailingActions
     }
 
     /// The `<li>` that holds the item.
     var element: HTMLElement<Tags.li, AnyHTML> {
-        var attributes = HTMLAttributes([HTMLAttribute("class", isSection ? "nebula-list-section" : "nebula-row")])
+        var classes = isSection ? "nebula-list-section" : "nebula-row"
+        if !trailingActions.isEmpty {
+            classes += " nebula-swipe"
+        }
+        if isSelectable {
+            classes += " nebula-selectable"
+        }
+        var attributes = HTMLAttributes([HTMLAttribute("class", classes)])
         for attribute in rowAttributes {
             attributes.set(attribute)
         }
-        return HTMLElement(attributes: attributes, content: content)
+        guard !trailingActions.isEmpty else {
+            return HTMLElement(attributes: attributes, content: content)
+        }
+        // A track that scrolls sideways on touch screens, so a swipe shows the actions.
+        let track = Div {
+            Div { content }.class("nebula-row-content")
+            Div { ForEach(trailingActions) { $0 } }.class("nebula-swipe-actions")
+        }
+        .class("nebula-swipe-track")
+        return HTMLElement(attributes: attributes, content: AnyHTML(track))
     }
 }
 
@@ -94,6 +121,109 @@ public struct List: HTML, AttributedHTML {
     /// ```
     public init<Data: Sequence, Row: HTML>(_ data: Data, @HTMLBuilder row: (Data.Element) -> Row) {
         items = data.flatMap { ListBuilder.buildExpression(row($0)) }
+    }
+
+    /// A list with a row for each element of `data`, which ``onDelete(_:label:confirm:)``
+    /// knows by its `id`.
+    public init<Data: Sequence, Row: HTML>(_ data: Data, @HTMLBuilder row: (Data.Element) -> Row)
+    where Data.Element: Identifiable {
+        self.init(data, id: \.id, row: row)
+    }
+
+    /// A list with a row for each element of `data`, known by the value at `id`.
+    public init<Data: Sequence, ID, Row: HTML>(
+        _ data: Data,
+        id: KeyPath<Data.Element, ID>,
+        @HTMLBuilder row: (Data.Element) -> Row
+    ) {
+        items = data.flatMap { element in
+            Self.rows(row(element), id: String(describing: element[keyPath: id]))
+        }
+    }
+
+    /// A list whose rows are buttons: a click on a row runs `action` with the row's
+    /// `id`, and the row whose `id` is `selection` is highlighted.
+    ///
+    /// ```swift
+    /// List(mailboxes, selection: current.id, action: selectMailbox) { mailbox in
+    ///     Text(mailbox.name).badge(mailbox.unread)
+    /// }
+    /// ```
+    ///
+    /// The action stores the choice and sends the list back, as the controls do.
+    /// Each row is a `<button>` with `aria-pressed`, so the keyboard reaches it and
+    /// screen readers say which is chosen. Keep links and other buttons out of the rows.
+    public init<Data: Sequence, Row: HTML, Input: ActionInput>(
+        _ data: Data,
+        selection: Data.Element.ID?,
+        action: Action<Input>,
+        @HTMLBuilder row: (Data.Element) -> Row
+    ) where Data.Element: Identifiable {
+        items = data.flatMap { element in
+            Self.rows(row(element), id: String(describing: element.id)).map { item in
+                var item = item
+                let id = String(describing: element.id)
+                let button = HTMLElement<Tags.button, AnyHTML>(
+                    attributes: HTMLAttributes([
+                        HTMLAttribute("type", "button"),
+                        HTMLAttribute("class", "nebula-row-button"),
+                        HTMLAttribute("aria-pressed", element.id == selection ? "true" : "false"),
+                    ]),
+                    content: item.content
+                )
+                .on(.click, action, value: id)
+                item.content = AnyHTML(button)
+                item.isSelectable = true
+                return item
+            }
+        }
+    }
+
+    private static func rows(_ row: some HTML, id: String) -> [ListItem] {
+        var items = ListBuilder.buildExpression(row)
+        if items.count == 1 {
+            items[0].id = id
+        }
+        return items
+    }
+
+    /// Gives each row a delete button that runs `action` with the row's `id`.
+    ///
+    /// ```swift
+    /// List(todos) { TodoRow(todo: $0) }
+    ///     .onDelete(deleteTodo, confirm: "Delete this to-do?")
+    /// ```
+    ///
+    /// The button shows while the pointer is over the row or the row has focus; on
+    /// touch screens, a swipe to the left shows it, as in ``ListRow/swipeActions(_:)``.
+    /// With `confirm`, it asks first, in a ``ModalPresentation`` (it needs Alpine.js).
+    ///
+    /// Only rows made from data with an `id` get one: `List(data)` with `Identifiable`
+    /// elements, or `List(data, id:)`.
+    public func onDelete<Input: ActionInput>(
+        _ action: Action<Input>,
+        label: String = "Delete",
+        confirm: String? = nil
+    ) -> Self {
+        var copy = self
+        copy.items = items.map { item in
+            guard let id = item.id, let value = Input(id) else { return item }
+            var item = item
+            let button = Button(label).type("button").class("nebula-delete").tint(.red)
+            if let confirm {
+                let state = "nebulaConfirmDelete"
+                let asking = button.presents(state)
+                    .confirmationDialog(
+                        confirm, isPresented: state, confirm: label, role: .destructive, action: action, value: value)
+                item.trailingActions.append(
+                    AnyHTML(Span { asking }.clientState(state, false).uiStyle(UIStyle().setting("display", "contents")))
+                )
+            } else {
+                item.trailingActions.append(AnyHTML(button.on(.click, action, value: id)))
+            }
+            return item
+        }
+        return copy
     }
 
     /// Sets how the list looks.
@@ -169,6 +299,34 @@ public struct ListStyle: Sendable, Hashable {
 
     var groupsRows: Bool { kind == .insetGrouped }
 
+    /// The rules for rows that are buttons, and rows with swipe actions.
+    private static func interactiveRows(_ list: String) -> String {
+        let accent = Color.accentColor.css
+        return "\(list) .nebula-swipe,\(list) .nebula-selectable{padding:0}"
+            + "\(list) .nebula-row-button{display:block;width:100%;box-sizing:border-box;margin:0;border:none;"
+            + "background:none;font:inherit;color:inherit;text-align:start;padding:11px 16px;cursor:pointer}"
+            + "\(list) .nebula-row-button:focus-visible{outline:2px solid \(accent);outline-offset:-2px}"
+            + "@media (hover:hover){\(list) .nebula-selectable:hover{background-color:rgb(120 120 128 / 0.08)}}"
+            + "\(list) .nebula-selectable:has(.nebula-row-button[aria-pressed=true]){"
+            + "background-color:\(Color.accent(15).css)}"
+            + "\(list) .nebula-swipe-track{display:flex;align-items:stretch}"
+            + "\(list) .nebula-row-content{flex:1 1 auto;min-width:0;padding:11px 16px}"
+            + "\(list) .nebula-selectable .nebula-row-content{padding:0}"
+            + "\(list) .nebula-swipe-actions{display:flex;flex:none;align-items:center}"
+            + "\(list) .nebula-swipe-actions button{border:none;margin:0;font:inherit;font-size:15px;color:#fff;"
+            + "background-color:var(--nebula-tint, #8e8e93);cursor:pointer}"
+            + "@media (hover:hover){"
+            + "\(list) .nebula-swipe-actions{gap:6px;padding-inline-end:12px;opacity:0;transition:opacity 0.15s}"
+            + "\(list) .nebula-swipe:is(:hover,:focus-within) .nebula-swipe-actions{opacity:1}"
+            + "\(list) .nebula-swipe-actions button{padding:4px 10px;border-radius:6px}}"
+            + "@media (hover:none){"
+            + "\(list) .nebula-swipe-track{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;"
+            + "overscroll-behavior-x:contain}"
+            + "\(list) .nebula-row-content{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start}"
+            + "\(list) .nebula-swipe-actions{align-items:stretch;scroll-snap-align:end}"
+            + "\(list) .nebula-swipe-actions button{padding:0 18px}}"
+    }
+
     var className: String { HTMLAttribute.generatedClassName(for: "nebula-list|" + kind.rawValue) }
 
     /// The CSS of the style, for the list with class `className`.
@@ -181,6 +339,7 @@ public struct ListStyle: Sendable, Hashable {
             + "\(list) .nebula-section-header{margin:0;font-size:13px;font-weight:400;line-height:1.4;"
             + "text-transform:uppercase;letter-spacing:.02em;color:\(secondaryLabel)}"
             + "\(list) .nebula-section-footer{font-size:13px;line-height:1.4;color:\(secondaryLabel)}"
+        css += Self.interactiveRows(list)
         if kind != .sidebar {
             css +=
                 "\(list) .nebula-row{position:relative;padding:11px 16px}"
@@ -326,10 +485,33 @@ protocol ListRowConvertible {
 public struct ListRow<Content: HTML>: HTML, ListRowConvertible {
     let content: Content
     var rowAttributes: HTMLAttributes
+    var trailingActions: [AnyHTML] = []
 
     public var body: Content { content }
 
-    var listItem: ListItem { ListItem(content, rowAttributes: rowAttributes) }
+    var listItem: ListItem { ListItem(content, rowAttributes: rowAttributes, trailingActions: trailingActions) }
+
+    /// Buttons at the row's trailing edge, such as Archive or Delete.
+    ///
+    /// ```swift
+    /// List(messages) { message in
+    ///     MessageRow(message: message)
+    ///         .swipeActions {
+    ///             Button("Archive").onClick(archive, message.id)
+    ///             Button("Delete").onClick(delete, message.id).tint(.red)
+    ///         }
+    /// }
+    /// ```
+    ///
+    /// On touch screens, a swipe to the left shows them, with no JavaScript: the row
+    /// scrolls sideways and snaps. With a mouse they show while the pointer is over
+    /// the row, and with the keyboard while something in the row has focus. The
+    /// buttons are filled with their tint, gray by default.
+    public func swipeActions<Actions: HTML>(@HTMLBuilder _ actions: () -> Actions) -> Self {
+        var copy = self
+        copy.trailingActions.append(AnyHTML(actions()))
+        return copy
+    }
 
     fileprivate func setting(_ attribute: HTMLAttribute) -> Self {
         var copy = self
@@ -354,12 +536,14 @@ public struct ListRow<Content: HTML>: HTML, ListRowConvertible {
 
     /// Shows `count` at the end of the row; zero shows nothing.
     public func badge(_ count: Int) -> ListRow<Badged<Content>> {
-        ListRow<Badged<Content>>(content: content.badge(count), rowAttributes: rowAttributes)
+        ListRow<Badged<Content>>(
+            content: content.badge(count), rowAttributes: rowAttributes, trailingActions: trailingActions)
     }
 
     /// Shows `label` at the end of the row; `nil` shows nothing.
     public func badge(_ label: String?) -> ListRow<Badged<Content>> {
-        ListRow<Badged<Content>>(content: content.badge(label), rowAttributes: rowAttributes)
+        ListRow<Badged<Content>>(
+            content: content.badge(label), rowAttributes: rowAttributes, trailingActions: trailingActions)
     }
 }
 
@@ -377,6 +561,12 @@ extension HTML {
     /// Sets the space between the edges of the list row the view is in and the view.
     public func listRowInsets(_ insets: EdgeInsets) -> ListRow<Self> {
         ListRow(content: self, rowAttributes: HTMLAttributes()).listRowInsets(insets)
+    }
+
+    /// Puts buttons at the trailing edge of the list row the view is in; see
+    /// ``ListRow/swipeActions(_:)``.
+    public func swipeActions<Actions: HTML>(@HTMLBuilder _ actions: () -> Actions) -> ListRow<Self> {
+        ListRow(content: self, rowAttributes: HTMLAttributes()).swipeActions(actions)
     }
 
     /// Shows `count` at the trailing end of the view, as in a list row: the number
