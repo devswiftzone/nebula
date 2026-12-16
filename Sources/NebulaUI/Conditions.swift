@@ -11,16 +11,21 @@
 ///     .style(when: .compact) { $0.frame(maxWidth: .infinity) }
 /// ```
 ///
-/// Combine conditions with ``and(_:)``: `.dark.and(.hover)`.
+/// Combine conditions with ``and(_:)``: `.dark.and(.hover)`. A condition on client
+/// state, `.state("open")`, needs Alpine.js.
 public struct StyleCondition: Sendable, Hashable {
     /// What follows the class in the selector, such as `:hover`.
     var selector: String
     /// The media queries the rule sits in, joined with `and`.
     var media: [String]
+    /// A JavaScript expression on client state; while it is true, Alpine.js gives
+    /// the view the rule's class.
+    var client: String?
 
-    init(selector: String = "", media: [String] = []) {
+    init(selector: String = "", media: [String] = [], client: String? = nil) {
         self.selector = selector
         self.media = media
+        self.client = client
     }
 
     /// A condition of your own: a selector suffix, such as `:first-child`, and a
@@ -31,7 +36,12 @@ public struct StyleCondition: Sendable, Hashable {
 
     /// Both conditions.
     public func and(_ other: StyleCondition) -> StyleCondition {
-        StyleCondition(selector: selector + other.selector, media: media + other.media)
+        let both = [client, other.client].compactMap { $0 }.map { "(\($0))" }
+        return StyleCondition(
+            selector: selector + other.selector,
+            media: media + other.media,
+            client: both.isEmpty ? nil : both.joined(separator: " && ")
+        )
     }
 
     // MARK: States
@@ -82,7 +92,9 @@ public struct StyleCondition: Sendable, Hashable {
     func rule(for style: UIStyle) -> (className: String, rule: String) {
         let declarations = style.declarations.map { "\($0.property):\($0.value) !important" }.joined(separator: ";")
         let query = media.isEmpty ? "" : "@media " + media.joined(separator: " and ")
-        let className = HTMLAttribute.generatedClassName(for: query + "|" + selector + "|" + declarations)
+        let className = HTMLAttribute.generatedClassName(
+            for: query + "|" + selector + "|" + (client ?? "") + "|" + declarations
+        )
         let block = ".\(className)\(selector){\(declarations)}"
         return (className, query.isEmpty ? block : "\(query){\(block)}")
     }
@@ -104,7 +116,12 @@ extension AttributedHTML {
         let style = style(UIStyle())
         guard !style.isEmpty else { return self }
         let (className, rule) = condition.rule(for: style)
-        var copy = attribute("class", className)
+        var copy =
+            if let client = condition.client {
+                merging(entry: "'\(className)': \(client)", intoObject: "x-bind:class")
+            } else {
+                attribute("class", className)
+            }
         copy.attributes.set(.styleRule(className, rule))
         return copy
     }
