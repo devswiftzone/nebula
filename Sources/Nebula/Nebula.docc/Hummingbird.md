@@ -71,3 +71,21 @@ router.get("/todos") { request, _ in
     return HTMLResponse { TodoPage(todos: todos) }
 }
 ```
+
+## Live updates
+
+Serve live connections once, then send HTML to every open page from any route.
+See <doc:LiveUpdates> for the page side:
+
+```swift
+router.serveLive()
+
+router.post("/counter/increment") { _, _ in
+    let count = await counter.increment()
+    await LiveHub.shared.send(.counter) { Counter(count: count) }
+    return HTMLResponse(Counter(count: count))
+}
+```
+
+Call `await LiveHub.shared.finishAll()` when your app shuts down, so graceful
+shutdown does not wait for open connections.

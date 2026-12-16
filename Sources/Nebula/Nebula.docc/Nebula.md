@@ -47,7 +47,9 @@ The `Nebula` module has no dependencies and does not use Foundation.
 
 - <doc:HTMX>
 - <doc:Alpine>
+- <doc:LiveUpdates>
 - ``HTMXScript``
+- ``HTMXSSEScript``
 - ``AlpineScript``
 - ``NebulaScripts``
 

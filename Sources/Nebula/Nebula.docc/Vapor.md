@@ -73,6 +73,23 @@ app.get("todos") { req in
 }
 ```
 
+## Live updates
+
+Serve live connections once, then send HTML to every open page from any route.
+See <doc:LiveUpdates> for the page side:
+
+```swift
+app.serveLive()
+
+app.post("counter", "increment") { _ in
+    let count = await counter.increment()
+    await LiveHub.shared.send(.counter) { Counter(count: count) }
+    return HTMLResponse { Counter(count: count) }
+}
+```
+
+The connections are closed when the app shuts down.
+
 ## Vapor 5
 
 `NebulaVapor` builds against Vapor 4 by default. To build it against Vapor 5,

@@ -29,6 +29,8 @@ struct Counter: HTML {
 - **Fast.** Pages render straight to UTF-8 bytes, with no `String` in between.
 - **htmx and Alpine.js as Swift.** `hx-*` and `x-*` attributes are modifiers
   with typed values, and htmx request and response headers are typed too.
+- **Live updates.** `Live` regions change on every open page when the server
+  sends new HTML, over server-sent events.
 - **Nothing to deploy.** htmx and Alpine.js are embedded in the binary and
   served by one call.
 - **No dependencies** in the core `Nebula` module, not even Foundation.
@@ -139,6 +141,33 @@ router.get("/") { _, _ in
 }
 ```
 
+## Live updates
+
+Update part of a page on every connected client, with no JavaScript:
+
+```swift
+extension LiveChannel {
+    static let counter: LiveChannel = "counter"
+}
+
+// In the page
+Main {
+    Live(.counter) {          // replaced on every open page
+        Counter(count: count)
+    }
+}
+.live()                       // one live connection for the page
+
+// On the server
+app.serveLive()
+
+app.post("counter", "increment") { _ in
+    let count = await counter.increment()
+    await LiveHub.shared.send(.counter) { Counter(count: count) }
+    return HTMLResponse { Counter(count: count) }
+}
+```
+
 ## Alpine.js
 
 ```swift
@@ -169,8 +198,8 @@ Div {
 The embedded scripts are generated Swift source. To move to other versions:
 
 ```sh
-scripts/update-assets.sh                 # the latest releases
-scripts/update-assets.sh 2.0.11 3.17.6   # specific versions
+scripts/update-assets.sh                       # the latest releases
+scripts/update-assets.sh 2.0.11 3.17.6 2.2.4   # htmx, Alpine.js, htmx SSE extension
 ```
 
 ## Contributing
