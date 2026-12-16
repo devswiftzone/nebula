@@ -1,12 +1,22 @@
-.DS_Store
-/.build
+# SwiftPM
+.build/
 /Packages
+.swiftpm/
+# Examples resolve their own dependencies; only the root Package.resolved is
+# kept, so this repository always builds against Vapor 4 unless asked otherwise.
+Examples/*/Package.resolved
+Examples/*/.build/
+
+# Xcode
 xcuserdata/
 DerivedData/
-.claude
-.vscode
-.vscode/launch.json
-.swiftpm
-.swiftpm/configuration/registries.json
-.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+*.xcodeproj
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local tooling
+.claude/
 .netrc
