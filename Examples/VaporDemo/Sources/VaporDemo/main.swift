@@ -19,6 +19,7 @@ try LoggingSystem.bootstrap(from: &env)
 let app = try await Application.make(env)
 
 app.serveNebulaScripts()
+app.serveLive()
 
 app.get { _ in
     let count = await counter.count
@@ -27,6 +28,7 @@ app.get { _ in
 
 app.post("counter", "increment") { _ in
     let count = await counter.increment()
+    await LiveHub.shared.send(.counter) { Counter(count: count) }  // every open page
     return HTMLResponse { Counter(count: count) }
 }
 

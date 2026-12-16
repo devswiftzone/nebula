@@ -1,6 +1,11 @@
 import Nebula
 
-/// The demo's home page: a landing section, an htmx counter and an Alpine dropdown.
+extension LiveChannel {
+    /// The counter's updates, which every open copy of the home page shows.
+    public static let counter: LiveChannel = "counter"
+}
+
+/// The demo's home page: a landing section, a live htmx counter and an Alpine dropdown.
 public struct HomePage: HTML {
     public var count: Int
 
@@ -20,7 +25,10 @@ public struct HomePage: HTML {
                 Section {
                     H2("Try it").class("text-2xl font-semibold")
                     Div {
-                        Counter(count: count)
+                        // Replaced on every open page when the server sends a new counter.
+                        Live(.counter) {
+                            Counter(count: count)
+                        }
                         Dropdown()
                     }
                     .class("mt-6 grid gap-6 md:grid-cols-2")
@@ -28,6 +36,7 @@ public struct HomePage: HTML {
                 .class("mt-16")
             }
             .class("mx-auto max-w-5xl px-6 py-16")
+            .live()  // one live connection for the page
         }
         .class("bg-slate-50 text-slate-900 antialiased")
     }
@@ -98,7 +107,8 @@ struct Features: HTML {
     }
 }
 
-/// A counter kept on the server. The button swaps in the counter the server sends back.
+/// A counter kept on the server. The button swaps in the counter the server sends back,
+/// and the server sends it to every other open page too.
 public struct Counter: HTML {
     public var count: Int
 
@@ -108,8 +118,8 @@ public struct Counter: HTML {
 
     public var body: some HTML {
         Div {
-            H3("htmx counter").class("font-semibold")
-            P("Each click is a POST; the server answers with this card.").class("text-sm text-slate-600")
+            H3("Live counter").class("font-semibold")
+            P("Each click is a POST. Open this page in two tabs: both update.").class("text-sm text-slate-600")
             Div {
                 Span("\(count)").class("text-4xl font-bold tabular-nums")
                 Button("+1")

@@ -16,17 +16,22 @@ let counter = CounterStore()
 let router = Router()
 
 router.serveNebulaScripts()
+router.serveLive()
 
 router.get("/") { _, _ in
     HTMLResponse(HomePage(count: await counter.count))
 }
 
 router.post("/counter/increment") { _, _ in
-    HTMLResponse(Counter(count: await counter.increment()))
+    let count = await counter.increment()
+    await LiveHub.shared.send(.counter) { Counter(count: count) }  // every open page
+    return HTMLResponse(Counter(count: count))
 }
 
+// PORT picks another port, for example when 8080 is taken.
+let port = Environment().get("PORT").flatMap(Int.init) ?? 8080
 let app = Application(
     router: router,
-    configuration: .init(address: .hostname("127.0.0.1", port: 8080))
+    configuration: .init(address: .hostname("127.0.0.1", port: port))
 )
 try await app.runService()
