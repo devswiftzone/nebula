@@ -87,5 +87,4 @@ router.post("/counter/increment") { _, _ in
 }
 ```
 
-Call `await LiveHub.shared.finishAll()` when your app shuts down, so graceful
-shutdown does not wait for open connections.
+The connections are closed when the app shuts down gracefully.

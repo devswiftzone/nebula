@@ -30,6 +30,9 @@ let package = Package(
         .package(url: "https://github.com/vapor/vapor.git", "4.115.0"..<"6.0.0-alpha"),
         .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.0.0"),
         .package(url: "https://github.com/apple/swift-http-types.git", from: "1.0.0"),
+        // Already a Hummingbird dependency; NebulaHummingbird uses it to close live
+        // connections on graceful shutdown.
+        .package(url: "https://github.com/swift-server/swift-service-lifecycle.git", from: "2.1.0"),
     ],
     targets: [
         // The HTML DSL, htmx and Alpine.js. No dependencies, no Foundation.
@@ -52,6 +55,7 @@ let package = Package(
                 "NebulaAssets",
                 .product(name: "Hummingbird", package: "hummingbird"),
                 .product(name: "HTTPTypes", package: "swift-http-types"),
+                .product(name: "ServiceLifecycle", package: "swift-service-lifecycle"),
             ]
         ),
         .testTarget(name: "NebulaTests", dependencies: ["Nebula", "NebulaAssets"]),

@@ -2,6 +2,7 @@ import HTTPTypes
 import Hummingbird
 @_exported import Nebula
 import NebulaAssets
+import ServiceLifecycle
 
 /// A response that sends rendered HTML, with optional htmx headers.
 ///
@@ -129,8 +130,8 @@ extension RouterMethods {
     /// }
     /// ```
     ///
-    /// Connections stay open until the client leaves. Call ``LiveHub/finishAll()``
-    /// when your app shuts down, so graceful shutdown does not wait for them.
+    /// The connections are closed when the app shuts down gracefully, so shutdown
+    /// does not wait for them.
     @discardableResult
     public func serveLive(_ hub: LiveHub = .shared, at path: String = LiveHub.defaultPath) -> Self {
         get(RouterPath(path)) { _, _ -> Response in
@@ -143,8 +144,12 @@ extension RouterMethods {
                     HTTPField.Name("X-Accel-Buffering")!: "no",
                 ],
                 body: ResponseBody { writer in
-                    for await chunk in stream {
-                        try await writer.write(ByteBuffer(bytes: chunk))
+                    try await withGracefulShutdownHandler {
+                        for await chunk in stream {
+                            try await writer.write(ByteBuffer(bytes: chunk))
+                        }
+                    } onGracefulShutdown: {
+                        Task { await hub.finishAll() }
                     }
                     try await writer.finish(nil)
                 }

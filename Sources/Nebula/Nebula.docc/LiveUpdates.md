@@ -82,8 +82,8 @@ app.serveLive(lobby, at: "/lobby/live")
 ```
 
 Idle connections get a heartbeat every 25 seconds, so proxies do not close them.
-NebulaVapor closes the connections when the app shuts down. With Hummingbird, call
-``LiveHub/finishAll()`` when your app shuts down.
+NebulaVapor and NebulaHummingbird close the connections when the app shuts down,
+so shutdown does not wait for them.
 
 ## Topics
 
