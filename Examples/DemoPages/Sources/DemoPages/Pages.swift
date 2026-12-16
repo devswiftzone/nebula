@@ -32,39 +32,26 @@ public struct HomePage: HTML {
     }
 
     public var body: some HTML {
-        Document(title: "Nebula") {
-            // Tailwind's browser build, so the demo needs no CSS build step.
-            Script().src("https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4")
-            NebulaScripts()
-            UIStyles()  // the few rules NebulaUI's layout needs
-        } body: {
-            Main {
-                Hero()
-                Features()
-                Section {
-                    H2("Try it").class("text-2xl font-semibold")
-                    Div {
-                        // Replaced on every open page when the server sends a new counter.
-                        Live(.counter) {
-                            Counter(count: count)
-                        }
-                        Dropdown()
-                        NebulaUICard(swatch: swatch)
-                        SettingsPanel(settings: settings)
-                        TabsCard()
-                        TodoCard(todos: todos)
+        DemoLayout(title: "Nebula", page: .home) {
+            Hero()
+            Features()
+            Section {
+                H2("Try it").class("text-2xl font-semibold")
+                Div {
+                    // Replaced on every open page when the server sends a new counter.
+                    Live(.counter) {
+                        Counter(count: count)
                     }
-                    .class("mt-6 grid gap-6 md:grid-cols-2")
+                    Dropdown()
+                    NebulaUICard(swatch: swatch)
+                    SettingsPanel(settings: settings)
+                    TabsCard()
+                    TodoCard(todos: todos)
                 }
-                .class("mt-16")
+                .class("mt-6 grid gap-6 md:grid-cols-2")
             }
-            .class("mx-auto max-w-5xl px-6 py-16")
-            .live()  // one live connection for the page
+            .class("mt-16")
         }
-        .background(.pageBackground)
-        .foregroundStyle(.pageText)
-        .preferredColorScheme(nil)  // light or dark, as the system is
-        .class("antialiased")
     }
 }
 

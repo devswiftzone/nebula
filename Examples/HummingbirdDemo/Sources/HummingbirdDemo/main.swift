@@ -11,6 +11,9 @@ router.serveActions(DemoActions.all)  // the counter, the to-dos' buttons and th
 router.get("/") { _, _ in
     HTMLResponse(await HomePage.current())
 }
+router.get("/guide") { _, _ in
+    HTMLResponse(GuidePage())
+}
 
 // Adding a to-do is a route of its own, as it answers with the form and its errors.
 

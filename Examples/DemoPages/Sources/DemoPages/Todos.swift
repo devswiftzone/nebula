@@ -176,10 +176,19 @@ public struct TodoList: HTML {
                 if done > 0 {
                     Button { IconLabel("Clear done (\(done))", icon: .listX) }
                         .type("button")
-                        .onClick(DemoActions.clearDone)
+                        .presents("confirmClear")
                         .class("hover:text-slate-900")
+                        .confirmationDialog(
+                            "Clear \(done == 1 ? "the done item" : "\(done) done items")?",
+                            isPresented: "confirmClear",
+                            message: "Every open page loses them too.",
+                            confirm: "Clear",
+                            role: .destructive,
+                            action: DemoActions.clearDone
+                        )
                 }
             }
+            .clientState("confirmClear", false)
             .class("mt-3 flex items-center justify-between text-sm text-slate-500 dark:text-slate-400")
         }
         .id("todos")

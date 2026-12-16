@@ -14,6 +14,9 @@ app.get { _ in
     let page = await HomePage.current()
     return HTMLResponse { page }
 }
+app.get("guide") { _ in
+    HTMLResponse { GuidePage() }
+}
 
 // Adding a to-do is a route of its own, as it answers with the form and its errors.
 
