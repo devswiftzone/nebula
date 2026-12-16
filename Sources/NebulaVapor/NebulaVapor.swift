@@ -166,6 +166,20 @@ func liveResponse(_ stream: AsyncStream<[UInt8]>) -> Response {
     )
 }
 
+func actionResponse(_ result: ActionResult) -> Response {
+    var headers = HTTPFields()
+    for header in result.htmx.headers {
+        if let name = HTTPField.Name(header.name) {
+            headers[name] = header.value
+        }
+    }
+    guard let bytes = result.bytes else {
+        return Response(status: HTTPResponse.Status(code: result.status), headers: headers)
+    }
+    headers.contentType = .html
+    return Response(status: HTTPResponse.Status(code: result.status), headers: headers, body: .init(data: Data(bytes)))
+}
+
 /// Ends the live connections when the app shuts down, so it does not wait for them.
 struct LiveShutdown: LifecycleHandler {
     let hub: LiveHub
@@ -231,6 +245,19 @@ func liveResponse(_ stream: AsyncStream<[UInt8]>) -> Response {
     )
 }
 
+func actionResponse(_ result: ActionResult) -> Response {
+    var headers = HTTPHeaders()
+    for header in result.htmx.headers {
+        headers.replaceOrAdd(name: header.name, value: header.value)
+    }
+    let status = HTTPResponseStatus(statusCode: result.status)
+    guard let bytes = result.bytes else {
+        return Response(status: status, headers: headers)
+    }
+    headers.contentType = .html
+    return Response(status: status, headers: headers, body: .init(buffer: ByteBuffer(bytes: bytes)))
+}
+
 /// Ends the live connections when the app shuts down, so it does not wait for them.
 struct LiveShutdown: LifecycleHandler {
     let hub: LiveHub
@@ -290,6 +317,49 @@ extension RoutesBuilder {
                 throw Abort(.notFound)
             }
             return scriptResponse(asset)
+        }
+    }
+}
+
+extension RoutesBuilder {
+    /// Serves server actions at `path`, where NebulaUI's event modifiers, such as
+    /// `.onClick(action)`, post to.
+    ///
+    /// ```swift
+    /// let increment = Action("counter.increment") { _ in
+    ///     let count = await counter.increment()
+    ///     await LiveHub.shared.send(.counter) { Counter(count: count) }
+    /// }
+    ///
+    /// app.serveActions(increment)
+    /// ```
+    ///
+    /// Each action is served at `path/name`. An unknown name answers 404, and a
+    /// value that does not convert to the action's input answers 400.
+    public func serveActions(_ actions: any ServerAction..., at path: String = ActionRegistry.defaultPath) {
+        serveActions(actions, at: path)
+    }
+
+    /// Serves server actions at `path`. See ``serveActions(_:at:)-(ServerAction...,_)``.
+    public func serveActions(_ actions: [any ServerAction], at path: String = ActionRegistry.defaultPath) {
+        let registry = ActionRegistry(actions)
+        // The element type is inferred, as Vapor 5 does not re-export `PathComponent`.
+        let group = grouped(path.split(separator: "/").map { .init(stringLiteral: String($0)) })
+        group.post(":action") { request -> Response in
+            guard let name = request.parameters.get("action") else {
+                throw Abort(.notFound)
+            }
+            // An action run by a click sends no body.
+            let form = (try? await request.formValues()) ?? FormValues()
+            let context = ActionContext(form: form, htmx: request.htmx)
+            do {
+                guard let result = try await registry.run(name, context: context) else {
+                    throw Abort(.notFound)
+                }
+                return actionResponse(result)
+            } catch is ActionError {
+                throw Abort(.badRequest)
+            }
         }
     }
 }

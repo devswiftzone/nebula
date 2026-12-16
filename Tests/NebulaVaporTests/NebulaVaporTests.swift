@@ -27,6 +27,21 @@ private struct TestClient {
     }
 }
 
+/// Counts the action runs, so the tests can see them.
+private actor ActionCounter {
+    var total = 0
+    func add(_ amount: Int) { total += amount }
+}
+
+private let actionCounter = ActionCounter()
+
+private let actions: [any ServerAction] = [
+    Action("count.add", input: Int.self) { amount, _ in await actionCounter.add(amount) },
+    Action(responding: "greet") { context in
+        .html(htmx: HXResponse().trigger("greeted")) { P("Hi, \(context.form["name"] ?? "")") }
+    },
+]
+
 private enum NameForm {
     static let name = FormField("name", label: "Name", rules: [.required])
 }
@@ -59,6 +74,7 @@ private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
 private func routes(_ app: Application, liveHub: LiveHub) {
     app.serveNebulaScripts()
     app.serveLive(liveHub)
+    app.serveActions(actions)
     app.post("form") { request in
         let validation = FormValidation(try await request.formValues(), fields: [NameForm.name])
         guard validation.isValid else {
@@ -200,6 +216,26 @@ private func withRoutes(
             let invalid = try await get.post("/form", form: "name=")
             #expect(invalid.status == 422)
             #expect(invalid.body.contains("This field is required."))
+        }
+    }
+
+    @Test func runsServerActions() async throws {
+        try await withRoutes { get in
+            let added = try await get.post("/_nebula/actions/count.add", form: "value=5")
+            #expect(added.status == 204)
+            #expect(added.body.isEmpty)
+            #expect(await actionCounter.total == 5)
+
+            let greeted = try await get.post("/_nebula/actions/greet", form: "name=%3CAda%3E")
+            #expect(greeted.status == 200)
+            #expect(greeted.body == "<p>Hi, &lt;Ada&gt;</p>")
+            #expect(greeted.header("HX-Trigger") == "greeted")
+            #expect(greeted.header("Content-Type")?.hasPrefix("text/html") == true)
+
+            // A click sends no body.
+            #expect(try await get.send("POST", "/_nebula/actions/greet", [:], nil).status == 200)
+            #expect(try await get.post("/_nebula/actions/count.add", form: "value=many").status == 400)
+            #expect(try await get.post("/_nebula/actions/missing", form: "").status == 404)
         }
     }
 

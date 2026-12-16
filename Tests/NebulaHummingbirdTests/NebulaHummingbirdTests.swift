@@ -29,6 +29,21 @@ private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
     }
 }
 
+/// Counts the action runs, so the tests can see them.
+private actor ActionCounter {
+    var total = 0
+    func add(_ amount: Int) { total += amount }
+}
+
+private let actionCounter = ActionCounter()
+
+private let actions: [any ServerAction] = [
+    Action("count.add", input: Int.self) { amount, _ in await actionCounter.add(amount) },
+    Action(responding: "greet") { context in
+        .html(htmx: HXResponse().trigger("greeted")) { P("Hi, \(context.form["name"] ?? "")") }
+    },
+]
+
 private enum NameForm {
     static let name = FormField("name", label: "Name", rules: [.required])
 }
@@ -38,6 +53,7 @@ private enum NameForm {
         let router = Router()
         router.serveNebulaScripts()
         router.serveLive(liveHub)
+        router.serveActions(actions)
         router.get("/") { _, _ in
             HTMLResponse { P("Hello") }
         }
@@ -123,6 +139,31 @@ private enum NameForm {
                 #expect(response.status.code == 422)
                 #expect(String(buffer: response.body).contains("This field is required."))
             }
+        }
+    }
+
+    @Test func runsServerActions() async throws {
+        try await makeApp().test(.router) { client in
+            let form: HTTPFields = [.contentType: "application/x-www-form-urlencoded"]
+            func post(_ path: String, _ body: String) async throws -> TestResponse {
+                try await client.execute(uri: path, method: .post, headers: form, body: ByteBuffer(string: body))
+            }
+
+            let added = try await post("/_nebula/actions/count.add", "value=5")
+            #expect(added.status == .noContent)
+            #expect(added.body.readableBytes == 0)
+            #expect(await actionCounter.total == 5)
+
+            let greeted = try await post("/_nebula/actions/greet", "name=%3CAda%3E")
+            #expect(greeted.status == .ok)
+            #expect(String(buffer: greeted.body) == "<p>Hi, &lt;Ada&gt;</p>")
+            #expect(greeted.headers[HTTPField.Name("HX-Trigger")!] == "greeted")
+            #expect(greeted.headers[.contentType]?.hasPrefix("text/html") == true)
+
+            // A click sends no body.
+            #expect(try await client.execute(uri: "/_nebula/actions/greet", method: .post).status == .ok)
+            #expect(try await post("/_nebula/actions/count.add", "value=many").status == .badRequest)
+            #expect(try await post("/_nebula/actions/missing", "").status == .notFound)
         }
     }
 

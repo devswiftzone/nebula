@@ -165,3 +165,61 @@ extension RouterMethods {
         }
     }
 }
+
+extension RouterMethods {
+    /// Serves server actions at `path`, where NebulaUI's event modifiers, such as
+    /// `.onClick(action)`, post to.
+    ///
+    /// ```swift
+    /// let increment = Action("counter.increment") { _ in
+    ///     let count = await counter.increment()
+    ///     await LiveHub.shared.send(.counter) { Counter(count: count) }
+    /// }
+    ///
+    /// router.serveActions(increment)
+    /// ```
+    ///
+    /// Each action is served at `path/name`. An unknown name answers 404, and a
+    /// value that does not convert to the action's input answers 400.
+    @discardableResult
+    public func serveActions(_ actions: any ServerAction..., at path: String = ActionRegistry.defaultPath) -> Self {
+        serveActions(actions, at: path)
+    }
+
+    /// Serves server actions at `path`. See ``serveActions(_:at:)-(ServerAction...,_)``.
+    @discardableResult
+    public func serveActions(_ actions: [any ServerAction], at path: String = ActionRegistry.defaultPath) -> Self {
+        let registry = ActionRegistry(actions)
+        let route = path.hasSuffix("/") ? path + ":action" : path + "/:action"
+        return post(RouterPath(route)) { request, context -> Response in
+            let name = try context.parameters.require("action")
+            // An action run by a click sends no body.
+            let form = (try? await request.formValues()) ?? FormValues()
+            let actionContext = ActionContext(form: form, htmx: request.htmx)
+            let result: ActionResult
+            do {
+                guard let found = try await registry.run(name, context: actionContext) else {
+                    throw HTTPError(.notFound)
+                }
+                result = found
+            } catch is ActionError {
+                throw HTTPError(.badRequest)
+            }
+            var headers = HTTPFields()
+            for header in result.htmx.headers {
+                if let name = HTTPField.Name(header.name) {
+                    headers[name] = header.value
+                }
+            }
+            guard let bytes = result.bytes else {
+                return Response(status: .init(code: result.status), headers: headers)
+            }
+            headers[.contentType] = "text/html; charset=utf-8"
+            return Response(
+                status: .init(code: result.status),
+                headers: headers,
+                body: ResponseBody(byteBuffer: ByteBuffer(bytes: bytes))
+            )
+        }
+    }
+}
