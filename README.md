@@ -1,0 +1,172 @@
+# Nebula
+
+[![CI](https://github.com/devswiftzone/nebula/actions/workflows/ci.yml/badge.svg)](https://github.com/devswiftzone/nebula/actions/workflows/ci.yml)
+[![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fdevswiftzone%2Fnebula%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/devswiftzone/nebula)
+[![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fdevswiftzone%2Fnebula%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/devswiftzone/nebula)
+
+Write server-rendered HTML in Swift, with [htmx](https://htmx.org) and
+[Alpine.js](https://alpinejs.dev) built in, and send it from Vapor or Hummingbird.
+
+```swift
+struct Counter: HTML {
+    var count: Int
+
+    var body: some HTML {
+        Div {
+            Span("\(count)")
+            Button("+1")
+                .hxPost("/counter/increment")
+                .hxTarget("#counter")
+                .hxSwap(.outerHTML)
+        }
+        .id("counter")
+    }
+}
+```
+
+- **Type-safe HTML.** Elements only get the attributes they support; text and
+  attribute values are always escaped.
+- **Fast.** Pages render straight to UTF-8 bytes, with no `String` in between.
+- **htmx and Alpine.js as Swift.** `hx-*` and `x-*` attributes are modifiers
+  with typed values, and htmx request and response headers are typed too.
+- **Nothing to deploy.** htmx and Alpine.js are embedded in the binary and
+  served by one call.
+- **No dependencies** in the core `Nebula` module, not even Foundation.
+
+## Installation
+
+Nebula needs Swift 6.2 or later, on macOS 14+ or Linux. Add it to `Package.swift`:
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.1.0"),
+],
+targets: [
+    .executableTarget(
+        name: "App",
+        dependencies: [
+            .product(name: "NebulaVapor", package: "nebula"),
+        ]
+    ),
+]
+```
+
+Pick the product that matches your server:
+
+| Product | Use it for |
+| --- | --- |
+| `Nebula` | The HTML DSL, htmx and Alpine.js modifiers, htmx header types. No dependencies. |
+| `NebulaAssets` | The embedded htmx and Alpine.js scripts, to serve them from another framework. |
+| `NebulaVapor` | Nebula, plus `HTMLResponse`, `request.htmx` and script serving for Vapor. |
+| `NebulaHummingbird` | The same for Hummingbird 2. |
+
+`NebulaVapor` and `NebulaHummingbird` re-export `Nebula`, so one import is enough.
+
+## A page
+
+```swift
+import Nebula
+
+struct HomePage: HTML {
+    var count: Int
+
+    var body: some HTML {
+        Document(title: "Nebula") {
+            NebulaScripts()  // htmx and Alpine.js, from /_nebula
+        } body: {
+            Main {
+                H1("Hello from Swift")
+                Counter(count: count)
+            }
+        }
+    }
+}
+
+let html = HomePage(count: 0).render()  // a String; servers use render(into:)
+```
+
+## Vapor
+
+```swift
+import NebulaVapor
+import Vapor
+
+app.serveNebulaScripts()
+
+app.get { _ in
+    HTMLResponse { HomePage(count: 0) }
+}
+
+app.post("counter", "increment") { req in
+    let count = await counter.increment()
+    if req.htmx.isRequest {
+        return HTMLResponse { Counter(count: count) }  // just the fragment
+    }
+    return HTMLResponse { HomePage(count: count) }
+}
+```
+
+`NebulaVapor` builds against Vapor 4. For Vapor 5 (beta), turn on the `Vapor5`
+trait; the API is the same:
+
+```swift
+.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.1.0", traits: ["Vapor5"]),
+```
+
+## Hummingbird
+
+```swift
+import Hummingbird
+import NebulaHummingbird
+
+let router = Router()
+router.serveNebulaScripts()
+
+router.get("/") { _, _ in
+    HTMLResponse(HomePage(count: 0))
+}
+```
+
+## Alpine.js
+
+```swift
+Div {
+    Button("Options")
+        .xOn("click", "open = !open")
+    Ul {
+        Li("Profile")
+        Li("Sign out")
+    }
+    .xShow("open")
+    .xTransition()
+    .xOn("click", "open = false", modifiers: .outside)
+}
+.xData("{ open: false }")
+```
+
+## Documentation and examples
+
+- [Documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebula):
+  getting started, components, htmx, Alpine.js, Vapor and Hummingbird.
+- [`Examples/VaporDemo`](Examples/VaporDemo) and
+  [`Examples/HummingbirdDemo`](Examples/HummingbirdDemo): the same htmx counter
+  and Alpine.js dropdown on each server.
+
+## Updating htmx and Alpine.js
+
+The embedded scripts are generated Swift source. To move to other versions:
+
+```sh
+scripts/update-assets.sh                 # the latest releases
+scripts/update-assets.sh 2.0.11 3.17.6   # specific versions
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues as described in
+[SECURITY.md](SECURITY.md).
+
+## License
+
+Nebula is released under the [MIT License](LICENSE). htmx and Alpine.js are
+embedded under their own licenses; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
