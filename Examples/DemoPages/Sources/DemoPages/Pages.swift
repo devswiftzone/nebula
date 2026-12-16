@@ -1,0 +1,156 @@
+import Nebula
+
+/// The demo's home page: a landing section, an htmx counter and an Alpine dropdown.
+public struct HomePage: HTML {
+    public var count: Int
+
+    public init(count: Int) {
+        self.count = count
+    }
+
+    public var body: some HTML {
+        Document(title: "Nebula") {
+            // Tailwind's browser build, so the demo needs no CSS build step.
+            Script().src("https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4")
+            NebulaScripts()
+        } body: {
+            Main {
+                Hero()
+                Features()
+                Section {
+                    H2("Try it").class("text-2xl font-semibold")
+                    Div {
+                        Counter(count: count)
+                        Dropdown()
+                    }
+                    .class("mt-6 grid gap-6 md:grid-cols-2")
+                }
+                .class("mt-16")
+            }
+            .class("mx-auto max-w-5xl px-6 py-16")
+        }
+        .class("bg-slate-50 text-slate-900 antialiased")
+    }
+}
+
+struct Hero: HTML {
+    var body: some HTML {
+        Header {
+            P("Nebula").class("text-sm font-semibold uppercase tracking-widest text-indigo-600")
+            H1("Build web pages in Swift").class("mt-3 text-5xl font-bold tracking-tight")
+            P("A result-builder DSL for HTML, with htmx and Alpine.js built in, for Vapor and Hummingbird.")
+                .class("mt-4 max-w-2xl text-lg text-slate-600")
+            Div {
+                A("htmx")
+                    .href("https://htmx.org")
+                    .class("rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-500")
+                A("Alpine.js")
+                    .href("https://alpinejs.dev")
+                    .class("rounded-md border border-slate-300 px-4 py-2 hover:bg-white")
+            }
+            .class("mt-8 flex gap-3")
+        }
+    }
+}
+
+struct Feature {
+    var badge: String
+    var title: String
+    var summary: String
+}
+
+struct Features: HTML {
+    let features = [
+        Feature(
+            badge: "Render",
+            title: "Typed HTML",
+            summary: "Elements, attributes and components checked by the compiler, escaped by default."
+        ),
+        Feature(
+            badge: "htmx",
+            title: "Server-driven UI",
+            summary: "hx-get, hx-swap and friends as Swift modifiers, plus helpers for the htmx headers."
+        ),
+        Feature(
+            badge: "Alpine",
+            title: "Client state",
+            summary: "x-data, x-show and x-on for the small interactions that need no round trip."
+        ),
+    ]
+
+    var body: some HTML {
+        Section {
+            H2("Why Nebula").class("text-2xl font-semibold")
+            Div {
+                for feature in features {
+                    Article {
+                        Span(feature.badge)
+                            .class("rounded-full bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700")
+                        H3(feature.title).class("mt-3 text-lg font-semibold")
+                        P(feature.summary).class("mt-2 text-slate-600")
+                    }
+                    .class("rounded-xl border border-slate-200 bg-white p-6 shadow-sm")
+                }
+            }
+            .class("mt-6 grid gap-6 md:grid-cols-3")
+        }
+        .class("mt-16")
+    }
+}
+
+/// A counter kept on the server. The button swaps in the counter the server sends back.
+public struct Counter: HTML {
+    public var count: Int
+
+    public init(count: Int) {
+        self.count = count
+    }
+
+    public var body: some HTML {
+        Div {
+            H3("htmx counter").class("font-semibold")
+            P("Each click is a POST; the server answers with this card.").class("text-sm text-slate-600")
+            Div {
+                Span("\(count)").class("text-4xl font-bold tabular-nums")
+                Button("+1")
+                    .type("button")
+                    .hxPost("/counter/increment")
+                    .hxTarget("#counter")
+                    .hxSwap(.outerHTML)
+                    .class("rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-500")
+            }
+            .class("mt-4 flex items-center gap-4")
+        }
+        .id("counter")
+        .class("rounded-xl border border-slate-200 bg-white p-6 shadow-sm")
+    }
+}
+
+/// A dropdown that opens and closes in the browser, with no request.
+struct Dropdown: HTML {
+    var body: some HTML {
+        Div {
+            H3("Alpine dropdown").class("font-semibold")
+            P("Opens without a request; click outside to close it.").class("text-sm text-slate-600")
+            Div {
+                Button("Options")
+                    .type("button")
+                    .xOn("click", "open = !open")
+                    .class("rounded-md border border-slate-300 px-4 py-2 hover:bg-slate-50")
+                Ul {
+                    for item in ["Profile", "Settings", "Sign out"] {
+                        Li(item).class("px-4 py-2 hover:bg-slate-50")
+                    }
+                }
+                .xShow("open")
+                .xTransition()
+                .xOn("click", "open = false", modifiers: .outside)
+                .xCloak()
+                .class("absolute mt-2 w-48 rounded-md border border-slate-200 bg-white py-1 shadow-lg")
+            }
+            .xData("{ open: false }")
+            .class("relative mt-4")
+        }
+        .class("rounded-xl border border-slate-200 bg-white p-6 shadow-sm")
+    }
+}
