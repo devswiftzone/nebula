@@ -151,12 +151,7 @@ public struct Image: PrimitiveHTML, AttributedHTML {
     public var attributes: HTMLAttributes
 
     /// How an image fills a frame of another shape.
-    public enum ContentMode: String, Sendable {
-        /// The whole image shows, with space around it if needed.
-        case fit = "contain"
-        /// The image fills the frame, cut if needed.
-        case fill = "cover"
-    }
+    public typealias ContentMode = NebulaUI.ContentMode
 
     /// Creates an image from `source`. Describe it in `alt`; leave `alt` empty only
     /// when the image is decoration.
@@ -173,11 +168,6 @@ public struct Image: PrimitiveHTML, AttributedHTML {
         uiStyle(UIStyle().setting("width", "100%").setting("height", "100%"))
     }
 
-    /// Keeps the image's shape inside its frame.
-    public func aspectRatio(contentMode: ContentMode) -> Self {
-        uiStyle(UIStyle().setting("object-fit", contentMode.rawValue))
-    }
-
     public static func _render(_ html: Image, into renderer: inout HTMLRenderer) {
         HTMLVoidElement<Tags.img>._render(HTMLVoidElement(attributes: html.attributes), into: &renderer)
     }
@@ -192,6 +182,7 @@ public struct UIStyles: HTML, Sendable {
         + "@keyframes nebula-progress{from{translate:-100% 0}to{translate:250% 0}}"
         + ".nebula-progress-indeterminate{animation:nebula-progress 1.2s ease-in-out infinite}"
         + "@media (prefers-reduced-motion:reduce){.nebula-progress-indeterminate{animation:none;opacity:.5}}"
+        + ".nebula-overlay{pointer-events:none}.nebula-overlay>*{pointer-events:auto}"
 
     /// Creates the `<style>` element.
     public init() {}
