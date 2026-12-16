@@ -35,6 +35,7 @@ swift build --package-path Examples/HummingbirdDemo
 swift format lint --strict --recursive \
   Package.swift Tests Examples/*/Sources \
   Sources/Nebula Sources/NebulaVapor Sources/NebulaHummingbird Sources/NebulaUI \
+  Sources/NebulaIcons Sources/NebulaIconsGenerator Sources/nebula-icons Plugins \
   Sources/NebulaAssets/NebulaAssets.swift
 
 # Documentation (the DocC plugin is only added when NEBULA_DOCS is set)
@@ -54,6 +55,9 @@ NEBULA_DOCS=1 swift package generate-documentation --target Nebula --warnings-as
 - Do not edit `Sources/NebulaAssets/Generated/` or `Sources/Nebula/ScriptVersions.swift`
   by hand. Run `scripts/update-assets.sh [htmx-version] [alpine-version] [htmx-sse-version]` instead,
   and update `THIRD_PARTY_LICENSES.md` if the licences changed.
+- NebulaIcons holds no icons: apps generate theirs with `swift package nebula-icons`.
+  To regenerate the demo's, run it in `Examples/DemoPages`. Keep `NebulaIconsGenerator`
+  free of Foundation and network code, so its tests run offline.
 - Changes to `NebulaVapor` must build with Vapor 4 and with the `Vapor5` trait.
   CI checks both.
 - Add a line to `CHANGELOG.md` under **Unreleased**.

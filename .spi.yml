@@ -1,4 +1,4 @@
 version: 1
 builder:
   configs:
-    - documentation_targets: [Nebula, NebulaVapor, NebulaHummingbird, NebulaUI]
+    - documentation_targets: [Nebula, NebulaVapor, NebulaHummingbird, NebulaUI, NebulaIcons]

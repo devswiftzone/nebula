@@ -17,6 +17,8 @@ let package = Package(
         .library(name: "NebulaVapor", targets: ["NebulaVapor"]),
         .library(name: "NebulaHummingbird", targets: ["NebulaHummingbird"]),
         .library(name: "NebulaUI", targets: ["NebulaUI"]),
+        .library(name: "NebulaIcons", targets: ["NebulaIcons"]),
+        .plugin(name: "NebulaIconsPlugin", targets: ["NebulaIconsPlugin"]),
     ],
     traits: [
         .trait(
@@ -40,6 +42,28 @@ let package = Package(
         .target(name: "Nebula"),
         // SwiftUI-style layout, styles and server actions on top of the DSL. No dependencies.
         .target(name: "NebulaUI", dependencies: ["Nebula"]),
+        // Icons drawn inline as SVG. The icons themselves are generated in each app, by
+        // `swift package nebula-icons`, with only the ones the app uses.
+        .target(name: "NebulaIcons", dependencies: ["NebulaUI"]),
+        .target(name: "NebulaIconsGenerator"),
+        .executableTarget(name: "nebula-icons", dependencies: ["NebulaIconsGenerator"]),
+        .plugin(
+            name: "NebulaIconsPlugin",
+            capability: .command(
+                intent: .custom(
+                    verb: "nebula-icons",
+                    description: "Downloads the Lucide icons your code uses into NebulaIcons.generated.swift"
+                ),
+                permissions: [
+                    .allowNetworkConnections(
+                        scope: .all(ports: [443]),
+                        reason: "Downloads the Lucide icons your code uses from unpkg.com"
+                    ),
+                    .writeToPackageDirectory(reason: "Writes the icons to NebulaIcons.generated.swift in each target"),
+                ]
+            ),
+            dependencies: ["nebula-icons"]
+        ),
         // htmx and Alpine.js, embedded as Swift source so they ship inside the binary.
         .target(name: "NebulaAssets", dependencies: ["Nebula"]),
         .target(
@@ -63,6 +87,8 @@ let package = Package(
         ),
         .testTarget(name: "NebulaTests", dependencies: ["Nebula", "NebulaAssets"]),
         .testTarget(name: "NebulaUITests", dependencies: ["NebulaUI"]),
+        .testTarget(name: "NebulaIconsTests", dependencies: ["NebulaIcons"]),
+        .testTarget(name: "NebulaIconsGeneratorTests", dependencies: ["NebulaIconsGenerator"]),
         .testTarget(
             name: "NebulaVaporTests",
             dependencies: [
