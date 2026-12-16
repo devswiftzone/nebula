@@ -1,4 +1,4 @@
-import Nebula
+import NebulaUI
 
 extension LiveChannel {
     /// The to-do list's updates, which every open copy of the home page shows.
@@ -172,9 +172,7 @@ public struct TodoList: HTML {
                 if done > 0 {
                     Button("Clear done (\(done))")
                         .type("button")
-                        .hxPost("/todos/clear-done")
-                        .hxTarget("#todos")
-                        .hxSwap(.outerHTML)
+                        .onClick(DemoActions.clearDone)
                         .class("hover:text-slate-900")
                 }
             }
@@ -185,7 +183,8 @@ public struct TodoList: HTML {
     }
 }
 
-/// One to-do: a checkbox, its title and a delete button.
+/// One to-do: a checkbox, its title and a delete button. Both run server actions,
+/// which send the new list to every open page.
 struct TodoRow: HTML {
     var todo: Todo
 
@@ -194,9 +193,7 @@ struct TodoRow: HTML {
             Input()
                 .type("checkbox")
                 .checked(todo.isDone)
-                .hxPost("/todos/\(todo.id)/toggle")
-                .hxTarget("#todos")
-                .hxSwap(.outerHTML)
+                .onChange(DemoActions.toggleTodo, todo.id)
                 .aria("label", "Done: \(todo.title)")
                 .class("size-4 accent-indigo-600")
             Span(todo.title)
@@ -204,9 +201,7 @@ struct TodoRow: HTML {
                 .class("text-slate-400 line-through", when: todo.isDone)
             Button("✕")
                 .type("button")
-                .hxDelete("/todos/\(todo.id)")
-                .hxTarget("#todos")
-                .hxSwap(.outerHTML)
+                .onClick(DemoActions.deleteTodo, todo.id)
                 .aria("label", "Delete: \(todo.title)")
                 .class("px-2 text-slate-400 hover:text-red-600")
         }

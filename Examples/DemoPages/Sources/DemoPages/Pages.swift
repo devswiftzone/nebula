@@ -1,19 +1,30 @@
-import Nebula
+import NebulaUI
 
 extension LiveChannel {
     /// The counter's updates, which every open copy of the home page shows.
     public static let counter: LiveChannel = "counter"
 }
 
-/// The demo's home page: a landing section, a live htmx counter, an Alpine dropdown
-/// and a live to-do list.
+/// The demo's home page: a landing section, a live counter, an Alpine dropdown, a
+/// NebulaUI card and a live to-do list.
 public struct HomePage: HTML {
     public var count: Int
     public var todos: [Todo]
+    public var swatch: String
 
-    public init(count: Int, todos: [Todo] = []) {
+    public init(count: Int, todos: [Todo] = [], swatch: String = Swatch.all[0].name) {
         self.count = count
         self.todos = todos
+        self.swatch = swatch
+    }
+
+    /// The page with the current state of the demo.
+    public static func current() async -> HomePage {
+        HomePage(
+            count: await DemoState.counter.count,
+            todos: await DemoState.todos.all,
+            swatch: await DemoState.swatch.name
+        )
     }
 
     public var body: some HTML {
@@ -21,6 +32,7 @@ public struct HomePage: HTML {
             // Tailwind's browser build, so the demo needs no CSS build step.
             Script().src("https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4")
             NebulaScripts()
+            UIStyles()  // the few rules NebulaUI's layout needs
         } body: {
             Main {
                 Hero()
@@ -33,6 +45,7 @@ public struct HomePage: HTML {
                             Counter(count: count)
                         }
                         Dropdown()
+                        NebulaUICard(swatch: swatch)
                         TodoCard(todos: todos)
                     }
                     .class("mt-6 grid gap-6 md:grid-cols-2")
@@ -111,8 +124,8 @@ struct Features: HTML {
     }
 }
 
-/// A counter kept on the server. The button swaps in the counter the server sends back,
-/// and the server sends it to every other open page too.
+/// A counter kept on the server. The button runs a server action, which sends the
+/// new counter to every open page.
 public struct Counter: HTML {
     public var count: Int
 
@@ -123,19 +136,17 @@ public struct Counter: HTML {
     public var body: some HTML {
         Div {
             H3("Live counter").class("font-semibold")
-            P("Each click is a POST. Open this page in two tabs: both update.").class("text-sm text-slate-600")
+            P("Each click runs a server action. Open this page in two tabs: both update.")
+                .class("text-sm text-slate-600")
             Div {
                 Span("\(count)").class("text-4xl font-bold tabular-nums")
                 Button("+1")
                     .type("button")
-                    .hxPost("/counter/increment")
-                    .hxTarget("#counter")
-                    .hxSwap(.outerHTML)
+                    .onClick(DemoActions.increment)
                     .class("rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-500")
             }
             .class("mt-4 flex items-center gap-4")
         }
-        .id("counter")
         .class("rounded-xl border border-slate-200 bg-white p-6 shadow-sm")
     }
 }

@@ -13,6 +13,12 @@ let package = Package(
         .package(name: "Nebula", path: "../..")
     ],
     targets: [
-        .target(name: "DemoPages", dependencies: [.product(name: "Nebula", package: "Nebula")])
+        .target(
+            name: "DemoPages",
+            dependencies: [
+                .product(name: "Nebula", package: "Nebula"),
+                .product(name: "NebulaUI", package: "Nebula"),
+            ]
+        )
     ]
 )
