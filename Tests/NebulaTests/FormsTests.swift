@@ -121,4 +121,24 @@ private enum SignupForm {
         #expect(scripts.contains("&quot;422&quot;"))
         #expect(!NebulaScripts(swapsValidationErrors: false).render().contains("htmx-config"))
     }
+
+    @Test func dateTimeAndColorKinds() {
+        #expect(FormField.Kind.dateTimeLocal.rawValue == "datetime-local")
+        #expect(TextField(FormField("when", label: "When", kind: .time)).render().contains(#"type="time""#))
+        #expect(TextField(FormField("tint", label: "Tint", kind: .color)).render().contains(#"type="color""#))
+    }
+
+    @Test func textFieldsTakeAttributesOnEachPart() {
+        let field = FormField("email", label: "Email", rules: [.required])
+        let html = TextField(field, FormValidation(["email": ""], fields: [field]))
+            .attribute("data-field", "1", on: .field)
+            .attribute("class", "big", on: .label)
+            .attribute("autocomplete", "email", on: .input)
+            .attribute("data-errors", "1", on: .errors)
+            .render()
+        #expect(html.hasPrefix(#"<div class="nebula-field" data-field="1">"#))
+        #expect(html.contains(#"<label for="field-email" class="big">"#))
+        #expect(html.contains(#"autocomplete="email""#))
+        #expect(html.contains(#"role="alert" data-errors="1""#))
+    }
 }

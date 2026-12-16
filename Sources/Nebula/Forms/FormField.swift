@@ -34,6 +34,14 @@ public struct FormField: Sendable {
         case url
         /// Several lines of text, in a `<textarea>`.
         case textArea
+        /// A date, picked from a calendar. The value is `yyyy-mm-dd`.
+        case date
+        /// A time of day. The value is `hh:mm`.
+        case time
+        /// A date and time, without a time zone. The value is `yyyy-mm-ddThh:mm`.
+        case dateTimeLocal = "datetime-local"
+        /// A color, picked from a color well. The value is `#rrggbb`.
+        case color
     }
 
     /// The name the value is sent under.

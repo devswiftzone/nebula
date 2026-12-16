@@ -22,6 +22,19 @@ public struct TextField: HTML {
 
     private var classes = Classes()
     private var blurValidationURL: String?
+    private var extraAttributes: [Part: [HTMLAttribute]] = [:]
+
+    /// A part of the field, for ``attribute(_:_:on:)``.
+    public enum Part: Hashable, Sendable {
+        /// The element that holds the label, input and errors.
+        case field
+        /// The label.
+        case label
+        /// The input, or the `<textarea>`.
+        case input
+        /// The list of errors.
+        case errors
+    }
 
     private struct Classes {
         var field: String?
@@ -61,6 +74,18 @@ public struct TextField: HTML {
     public func errorClass(_ classes: String) -> Self {
         var copy = self
         copy.classes.error = classes
+        return copy
+    }
+
+    /// Sets an attribute on one part of the field. A `class` or `style` adds to the
+    /// value already there.
+    ///
+    /// ```swift
+    /// TextField(SignupForm.email).attribute("autocomplete", "email", on: .input)
+    /// ```
+    public func attribute(_ name: String, _ value: String? = nil, on part: Part) -> Self {
+        var copy = self
+        copy.extraAttributes[part, default: []].append(HTMLAttribute(name, value))
         return copy
     }
 
@@ -110,24 +135,35 @@ public struct TextField: HTML {
         if let classes = classes.input {
             attributes.set(HTMLAttribute("class", classes))
         }
+        for attribute in extraAttributes[.input] ?? [] {
+            attributes.set(attribute)
+        }
         return attributes
+    }
+
+    private func adding<Element: AttributedHTML>(_ part: Part, to element: Element) -> Element {
+        var element = element
+        for attribute in extraAttributes[part] ?? [] {
+            element.attributes.set(attribute)
+        }
+        return element
     }
 
     public var body: some HTML {
         var container = Div {
-            Label(field.label).for(field.id).class(classes.label ?? "", when: classes.label != nil)
+            adding(.label, to: Label(field.label).for(field.id).class(classes.label ?? "", when: classes.label != nil))
             if field.kind == .textArea {
                 Textarea(attributes: inputAttributes, content: Text(validation.value(for: field) ?? ""))
             } else {
                 input
             }
-            FieldErrors(field, validation).errorClass(classes.error)
+            FieldErrors(field, validation).errorClass(classes.error).attributes(extraAttributes[.errors] ?? [])
         }
         .class("nebula-field")
         if let fieldClasses = classes.field {
             container = container.class(fieldClasses)
         }
-        return container
+        return adding(.field, to: container)
     }
 
     private var input: Input {
@@ -150,6 +186,7 @@ public struct FieldErrors: HTML {
     /// The errors to show.
     public var validation: FormValidation
     private var classes: String?
+    private var extraAttributes: [HTMLAttribute] = []
 
     /// Shows the errors of `field` in `validation`. Renders nothing when there are none.
     public init(_ field: FormField, _ validation: FormValidation) {
@@ -174,7 +211,15 @@ public struct FieldErrors: HTML {
             .class("nebula-field-error")
             .class(classes ?? "", when: classes != nil)
             .role("alert")
+            .adding(extraAttributes)
         }
+    }
+
+    /// Adds attributes to the list, for ``TextField/attribute(_:_:on:)``.
+    func attributes(_ attributes: [HTMLAttribute]) -> Self {
+        var copy = self
+        copy.extraAttributes += attributes
+        return copy
     }
 }
 
@@ -194,5 +239,15 @@ public struct HTMXValidationErrorConfig: HTML, Sendable {
 
     public var body: some HTML {
         Meta().name("htmx-config").content(Self.configuration)
+    }
+}
+
+extension AttributedHTML {
+    fileprivate func adding(_ extra: [HTMLAttribute]) -> Self {
+        var copy = self
+        for attribute in extra {
+            copy.attributes.set(attribute)
+        }
+        return copy
     }
 }
