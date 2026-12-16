@@ -21,11 +21,15 @@ public struct ButtonStyle: Sendable, Hashable {
     public var base: UIStyle
     /// The changes while the pointer is over it.
     public var hover: UIStyle
+    /// The changes while it is pressed.
+    public var pressed: UIStyle
 
-    /// A style of your own.
-    public init(base: UIStyle, hover: UIStyle = UIStyle()) {
+    /// A style of your own. Every style also gets a focus ring in the tint, and
+    /// half its opacity when disabled.
+    public init(base: UIStyle, hover: UIStyle = UIStyle(), pressed: UIStyle = UIStyle().opacity(0.75)) {
         self.base = base
         self.hover = hover
+        self.pressed = pressed
     }
 
     private static let reset = UIStyle()
@@ -75,8 +79,26 @@ public struct ButtonStyle: Sendable, Hashable {
 extension AttributedHTML {
     /// Styles a button or link with a ``ButtonStyle``.
     public func buttonStyle(_ style: ButtonStyle) -> Self {
-        let styled = uiStyle(style.base)
-        return style.hover.isEmpty ? styled : styled.hoverStyle { _ in style.hover }
+        var styled = uiStyle(style.base)
+        if !style.hover.isEmpty {
+            styled = styled.uiStyle(UIStyle().setting("transition", "all 0.15s ease"))
+                .style(when: .hover.and(.enabled)) { _ in style.hover }
+        }
+        return styled.pressedState(style.pressed)
+            .focusRing()
+            .disabledStyle { $0.opacity(0.5).cursor("not-allowed") }
+    }
+
+    /// A ring in the tint while the control has visible focus.
+    func focusRing() -> Self {
+        style(when: .focusVisible) {
+            $0.setting("outline", "2px solid var(--nebula-tint, #007aff)").setting("outline-offset", "2px")
+        }
+    }
+
+    /// `style` while the control is pressed, unless it is disabled.
+    func pressedState(_ style: UIStyle = UIStyle().opacity(0.75)) -> Self {
+        style.isEmpty ? self : self.style(when: .pressed.and(.enabled)) { _ in style }
     }
 
     /// Shows `text` when the pointer rests on the view (`title`).

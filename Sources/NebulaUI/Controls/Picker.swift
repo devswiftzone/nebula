@@ -110,6 +110,7 @@ public struct Picker<Value: ActionInput & Equatable>: HTML {
         .name(name)
         .disabled(isDisabled)
         .uiStyle(UIStyle().padding(.vertical, 6).padding(.horizontal, 8).cornerRadius(8).setting("font", "inherit"))
+        .focusRing()
         if let action {
             select = select.on(.change, action)
         }
@@ -132,6 +133,8 @@ public struct Picker<Value: ActionInput & Equatable>: HTML {
                     .onClick(action, option.value)
                     .disabled(isDisabled)
                     .uiStyle(segmentStyle(isSelected: isSelected))
+                    .pressedState()
+                    .focusRing()
             }
         }
         .role("radiogroup")
@@ -155,7 +158,8 @@ public struct Picker<Value: ActionInput & Equatable>: HTML {
             .fontWeight(.medium)
             .setting("transition", "background-color 0.15s ease")
         if isSelected {
-            style = style.background(.white).shadow(color: Color.black.opacity(0.15), radius: 3, y: 1)
+            style = style.background(Color(light: .white, dark: Color("#636366")))
+                .shadow(color: Color.black.opacity(0.15), radius: 3, y: 1)
         }
         return style
     }

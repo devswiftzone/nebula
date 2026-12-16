@@ -113,5 +113,8 @@ public struct Stepper: HTML {
                 ButtonStyle.bordered.base.frame(width: 32, height: 32).setting("padding", "0")
                     .opacity(isDisabled || !enabled ? 0.4 : 1)
             )
+            .style(when: .hover.and(.enabled)) { $0.background(.accent(25)) }
+            .pressedState()
+            .focusRing()
     }
 }

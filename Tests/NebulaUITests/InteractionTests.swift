@@ -1,5 +1,6 @@
-import NebulaUI
 import Testing
+
+@testable import NebulaUI
 
 private let increment = Action("counter.increment") { _ in }
 private let toggle = Action("todo.toggle", input: Int.self) { _, _ in }
@@ -34,21 +35,21 @@ private let save = Action("note.save") { _ in }
         #expect(html.contains(##"hx-trigger="submit" hx-target="#note" hx-swap="innerHTML""##))
     }
 
-    @Test func hoverStylesUseAlpine() {
+    @Test func hoverStylesAreCSSRules() {
         let html = Button("Go").hoverStyle { $0.background(.blue).scaleEffect(1.05) }.render()
-        #expect(html.contains(#"x-data="{ nebulaHover: false }""#))
-        #expect(html.contains(#"x-on:mouseenter="nebulaHover = true" x-on:mouseleave="nebulaHover = false""#))
+        let rule = StyleCondition.hover.rule(for: UIStyle().background(.blue).scaleEffect(1.05))
         #expect(
-            html.contains(
-                #"x-bind:style="nebulaHover ? { &#39;background-color&#39;: &#39;#007aff&#39;, &#39;scale&#39;: &#39;1.05&#39; } : {}""#
-            )
+            html
+                == #"<style data-nebula-styles>@media (hover: hover){.\#(rule.className):hover{"#
+                + #"background-color:#007aff !important;scale:1.05 !important}}</style>"#
+                + #"<button class="\#(rule.className)" style="transition: all 0.15s ease">Go</button>"#
         )
-        #expect(html.contains(#"style="transition: all 0.15s ease""#))
+        #expect(!html.contains("x-data"))
     }
 
-    @Test func hoverStylesKeepAnAlpineScope() {
+    @Test func hoverStylesKeepAlpineScopes() {
         let html = Div {}.xData("{ open: false }").hoverStyle(animated: false) { $0.opacity(0.5) }.render()
-        #expect(html.contains(#"x-data="{ ...({ open: false }), nebulaHover: false }""#))
+        #expect(html.contains(#"x-data="{ open: false }""#))
         #expect(!html.contains("transition"))
     }
 }

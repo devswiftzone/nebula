@@ -86,6 +86,7 @@ public struct Slider: HTML {
             .value(format(min(max(value, bounds.lowerBound), bounds.upperBound)))
             .disabled(isDisabled)
             .uiStyle(UIStyle().setting("width", "100%").setting("accent-color", Color.accentColor.css))
+            .focusRing()
         if !showsTitle {
             input = input.aria("label", title)
         }

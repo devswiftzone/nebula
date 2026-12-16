@@ -1,59 +1,6 @@
-// Interactions. `hoverStyle` runs in the browser, with Alpine.js. The event
-// modifiers, such as `onClick`, run a server action: the browser posts to it with
-// htmx, and the action sends the new HTML to every page through a `LiveHub`.
-
-extension AttributedHTML {
-    /// Changes the view's style while the pointer is over it, in the browser.
-    ///
-    /// ```swift
-    /// Button("Save")
-    ///     .background(.indigo)
-    ///     .hoverStyle { $0.background(.blue).scaleEffect(1.05) }
-    /// ```
-    ///
-    /// It uses Alpine.js, which ``NebulaScripts`` loads. The element gets an
-    /// Alpine scope; an `x-data` it already has is kept, with a `nebulaHover` flag
-    /// added. `animated` eases the change in and out.
-    public func hoverStyle(animated: Bool = true, _ style: (UIStyle) -> UIStyle) -> Self {
-        let hover = style(UIStyle())
-        guard !hover.isEmpty else { return self }
-        let object = hover.declarations
-            .map { "'\(javaScriptEscaped($0.property))': '\(javaScriptEscaped($0.value))'" }
-            .joined(separator: ", ")
-
-        let scope: String
-        switch attributes["x-data"] {
-        case let existing?? where !existing.isEmpty:
-            scope = "{ ...(\(existing)), nebulaHover: false }"
-        default:
-            scope = "{ nebulaHover: false }"
-        }
-        var element =
-            self
-            .attribute("x-data", scope)
-            .attribute("x-on:mouseenter", "nebulaHover = true")
-            .attribute("x-on:mouseleave", "nebulaHover = false")
-            .attribute("x-bind:style", "nebulaHover ? { \(object) } : {}")
-        if animated {
-            element = element.uiStyle(UIStyle().setting("transition", "all 0.15s ease"))
-        }
-        return element
-    }
-}
-
-/// Escapes a value for a single-quoted JavaScript string.
-private func javaScriptEscaped(_ value: String) -> String {
-    var escaped = ""
-    for character in value {
-        switch character {
-        case "\\": escaped += "\\\\"
-        case "'": escaped += "\\'"
-        case "\n": escaped += "\\n"
-        default: escaped.append(character)
-        }
-    }
-    return escaped
-}
+// Interactions. The event modifiers, such as `onClick`, run a server action: the
+// browser posts to it with htmx, and the action sends the new HTML to every page
+// through a `LiveHub`.
 
 /// A browser event that runs a server action.
 public struct UIEvent: Sendable, Hashable, ExpressibleByStringLiteral {

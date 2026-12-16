@@ -60,6 +60,8 @@ public struct Toggle: HTML {
             .uiStyle(container)
             .on(.click, action, value: String(!isOn))
             .disabled(isDisabled)
+            .pressedState()
+            .focusRing()
         } else {
             Label {
                 Input()

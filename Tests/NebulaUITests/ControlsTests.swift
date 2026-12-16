@@ -14,7 +14,9 @@ private func vals(_ value: String) -> String {
 @Suite struct ControlsTests {
     @Test func togglesSendTheirNewValue() {
         let on = Toggle("Wi-Fi", isOn: true, action: setFlag).render()
-        #expect(on.hasPrefix(#"<button type="button" role="switch" aria-checked="true" aria-label="Wi-Fi""#))
+        #expect(on.hasPrefix("<style data-nebula-styles>"))
+        #expect(on.contains(#"<button type="button" role="switch" aria-checked="true" aria-label="Wi-Fi""#))
+        #expect(on.contains(":focus-visible{outline:2px solid var(--nebula-tint, #007aff) !important;"))
         #expect(on.contains(#"hx-post="/_nebula/actions/flag.set" hx-trigger="click" hx-swap="none""#))
         #expect(on.contains(vals("false")))
         #expect(on.contains("left: 20px") && on.contains("background-color: var(--nebula-tint, #007aff)"))
@@ -39,10 +41,10 @@ private func vals(_ value: String) -> String {
         #expect(
             html.contains(
                 #"<input type="range" name="value" min="0" max="100" step="5" value="100" "#
-                    + #"style="width: 100%; accent-color: var(--nebula-tint, #007aff)" "#
-                    + #"hx-post="/_nebula/actions/volume.set" hx-trigger="change" hx-swap="none">"#
+                    + #"style="width: 100%; accent-color: var(--nebula-tint, #007aff)" class="n-"#
             )
         )
+        #expect(html.contains(#"hx-post="/_nebula/actions/volume.set" hx-trigger="change" hx-swap="none">"#))
         #expect(html.contains("<span>Volume</span>"))
 
         let hidden = Slider("Volume", value: 0.5, name: "volume").labelsHidden().render()
@@ -53,7 +55,7 @@ private func vals(_ value: String) -> String {
 
     @Test func steppersStopAtTheEnds() {
         let html = Stepper("Size", value: 12, in: 12...24, step: 2, action: setSize).render()
-        #expect(html.hasPrefix(#"<div role="group" aria-label="Size""#))
+        #expect(html.contains(#"<div role="group" aria-label="Size""#))
         #expect(html.contains(#"aria-label="Decrease" hx-post="/_nebula/actions/size.set""#))
         #expect(html.contains(vals("12") + " disabled"))
         #expect(html.contains(vals("14") + #" style=""#))
@@ -84,10 +86,10 @@ private func vals(_ value: String) -> String {
 
         let segmented = Picker("Theme", selection: "light", options: themes, action: setTheme)
             .pickerStyle(.segmented).render()
-        #expect(segmented.hasPrefix(#"<div role="radiogroup" aria-label="Theme""#))
+        #expect(segmented.contains(#"<div role="radiogroup" aria-label="Theme""#))
         #expect(segmented.contains(#"role="radio" aria-checked="true""#))
         #expect(segmented.contains(vals("light")) && segmented.contains(vals("dark")))
-        #expect(segmented.contains("background-color: #ffffff"))
+        #expect(segmented.contains("background-color: light-dark(#ffffff, #636366)"))
 
         let radios = Picker("Theme", selection: "dark", options: themes, name: "theme").pickerStyle(.radioGroup)
             .render()
@@ -122,7 +124,7 @@ private func vals(_ value: String) -> String {
         #expect(!DisclosureGroup("More") { P("x") }.render().contains("open"))
 
         let menu = Menu("Options") { Button("Rename") }.render()
-        #expect(menu.hasPrefix(#"<div x-data="{ nebulaMenu: false }" x-on:keydown.escape="nebulaMenu = false""#))
+        #expect(menu.contains(#"<div x-data="{ nebulaMenu: false }" x-on:keydown.escape="nebulaMenu = false""#))
         #expect(menu.contains(#"aria-haspopup="menu" x-bind:aria-expanded="nebulaMenu""#))
         #expect(menu.contains(#"role="menu" x-show="nebulaMenu" x-transition x-cloak x-on:click.outside"#))
         #expect(menu.contains("<button>Rename</button>"))
