@@ -112,3 +112,43 @@ extension RouterMethods {
         }
     }
 }
+
+extension RouterMethods {
+    /// Serves live updates from `hub` at `path`, where ``Live`` regions inside an
+    /// element with `.live()` connect.
+    ///
+    /// Call it once when you build your router, then send updates from any route:
+    ///
+    /// ```swift
+    /// router.serveLive()
+    ///
+    /// router.post("/counter/increment") { _, _ in
+    ///     let count = await counter.increment()
+    ///     await LiveHub.shared.send(.counter) { Counter(count: count) }
+    ///     return HTMLResponse(Counter(count: count))
+    /// }
+    /// ```
+    ///
+    /// Connections stay open until the client leaves. Call ``LiveHub/finishAll()``
+    /// when your app shuts down, so graceful shutdown does not wait for them.
+    @discardableResult
+    public func serveLive(_ hub: LiveHub = .shared, at path: String = LiveHub.defaultPath) -> Self {
+        get(RouterPath(path)) { _, _ -> Response in
+            let stream = await hub.connect()
+            return Response(
+                status: .ok,
+                headers: [
+                    .contentType: "text/event-stream",
+                    .cacheControl: "no-cache",
+                    HTTPField.Name("X-Accel-Buffering")!: "no",
+                ],
+                body: ResponseBody { writer in
+                    for await chunk in stream {
+                        try await writer.write(ByteBuffer(bytes: chunk))
+                    }
+                    try await writer.finish(nil)
+                }
+            )
+        }
+    }
+}

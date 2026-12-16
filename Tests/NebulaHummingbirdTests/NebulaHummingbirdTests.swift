@@ -12,10 +12,28 @@ private struct GreetingPage: HTMLPage {
     }
 }
 
+extension LiveChannel {
+    fileprivate static let greeting: LiveChannel = "greeting"
+}
+
+/// Sends one update once a client is connected to `hub`, then closes every connection.
+private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
+    Task {
+        var attempts = 0
+        while await hub.clientCount == 0, attempts < 500 {
+            try? await Task.sleep(for: .milliseconds(10))
+            attempts += 1
+        }
+        await hub.send(.greeting) { P("Hi") }
+        await hub.finishAll()
+    }
+}
+
 @Suite struct NebulaHummingbirdTests {
-    private func makeApp() -> some ApplicationProtocol {
+    private func makeApp(liveHub: LiveHub = LiveHub(heartbeat: nil)) -> some ApplicationProtocol {
         let router = Router()
         router.serveNebulaScripts()
+        router.serveLive(liveHub)
         router.get("/") { _, _ in
             HTMLResponse { P("Hello") }
         }
@@ -62,6 +80,19 @@ private struct GreetingPage: HTMLPage {
                 #expect(String(buffer: response.body) == "<ul><li>Full</li></ul>")
             }
         }
+    }
+
+    @Test func streamsLiveUpdates() async throws {
+        let liveHub = LiveHub(heartbeat: nil)
+        let sender = sendOnceConnected(liveHub)
+        try await makeApp(liveHub: liveHub).test(.router) { client in
+            try await client.execute(uri: "/_nebula/live", method: .get) { response in
+                #expect(response.status == .ok)
+                #expect(response.headers[.contentType] == "text/event-stream")
+                #expect(String(buffer: response.body) == ": connected\n\nevent: greeting\ndata: <p>Hi</p>\n\n")
+            }
+        }
+        await sender.value
     }
 
     @Test func servesScripts() async throws {

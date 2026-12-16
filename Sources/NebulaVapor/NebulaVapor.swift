@@ -1,6 +1,6 @@
 // NebulaVapor builds against Vapor 4 by default, and against Vapor 5 when the
 // package's `Vapor5` trait is on. Both share this public API:
-// `HTMLResponse`, `HTMLPage`, `request.htmx` and `serveNebulaScripts(at:)`.
+// `HTMLResponse`, `HTMLPage`, `request.htmx`, `serveNebulaScripts(at:)` and `serveLive(_:at:)`.
 //
 // The Vapor 5 code also needs NIOHTTPServer, which Vapor 5 always depends on and
 // Vapor 4 never does. Tools that turn every trait on, such as the DocC plugin,
@@ -143,6 +143,37 @@ func scriptResponse(_ asset: NebulaAssets.Asset) -> Response {
     )
 }
 
+func liveResponse(_ stream: AsyncStream<[UInt8]>) -> Response {
+    Response(
+        status: .ok,
+        headers: [
+            .contentType: "text/event-stream",
+            .cacheControl: "no-cache",
+            HTTPField.Name("X-Accel-Buffering")!: "no",
+        ],
+        body: .init(stream: { writer in
+            for await chunk in stream {
+                try await writer.write(chunk)
+            }
+        })
+    )
+}
+
+/// Ends the live connections when the app shuts down, so it does not wait for them.
+struct LiveShutdown: LifecycleHandler {
+    let hub: LiveHub
+
+    func shutdown(_ application: Application) async {
+        await hub.finishAll()
+    }
+}
+
+extension Application {
+    func finishLiveOnShutdown(_ hub: LiveHub) {
+        addLifecycleHandler(LiveShutdown(hub: hub))
+    }
+}
+
 #else
 
 extension HTMLResponse: AsyncResponseEncodable {
@@ -170,7 +201,65 @@ func scriptResponse(_ asset: NebulaAssets.Asset) -> Response {
     return Response(status: .ok, headers: headers, body: .init(buffer: ByteBuffer(bytes: asset.bytes)))
 }
 
+func liveResponse(_ stream: AsyncStream<[UInt8]>) -> Response {
+    var headers = HTTPHeaders()
+    headers.replaceOrAdd(name: .contentType, value: "text/event-stream")
+    headers.replaceOrAdd(name: .cacheControl, value: "no-cache")
+    headers.replaceOrAdd(name: "X-Accel-Buffering", value: "no")
+    return Response(
+        status: .ok,
+        headers: headers,
+        body: .init(managedAsyncStream: { writer in
+            for await chunk in stream {
+                try await writer.writeBuffer(ByteBuffer(bytes: chunk))
+            }
+        })
+    )
+}
+
+/// Ends the live connections when the app shuts down, so it does not wait for them.
+struct LiveShutdown: LifecycleHandler {
+    let hub: LiveHub
+
+    func shutdownAsync(_ application: Application) async {
+        await hub.finishAll()
+    }
+}
+
+extension Application {
+    func finishLiveOnShutdown(_ hub: LiveHub) {
+        lifecycle.use(LiveShutdown(hub: hub))
+    }
+}
+
 #endif
+
+extension Application {
+    /// Serves live updates from `hub` at `path`, where ``Live`` regions inside an
+    /// element with `.live()` connect.
+    ///
+    /// Call it once when you configure your app, then send updates from any route:
+    ///
+    /// ```swift
+    /// app.serveLive()
+    ///
+    /// app.post("counter", "increment") { _ in
+    ///     let count = await counter.increment()
+    ///     await LiveHub.shared.send(.counter) { Counter(count: count) }
+    ///     return HTMLResponse { Counter(count: count) }
+    /// }
+    /// ```
+    ///
+    /// The connections are closed when the app shuts down.
+    public func serveLive(_ hub: LiveHub = .shared, at path: String = LiveHub.defaultPath) {
+        finishLiveOnShutdown(hub)
+        // The element type is inferred, as Vapor 5 does not re-export `PathComponent`.
+        let group = grouped(path.split(separator: "/").map { .init(stringLiteral: String($0)) })
+        group.get { _ -> Response in
+            liveResponse(await hub.connect())
+        }
+    }
+}
 
 extension RoutesBuilder {
     /// Serves the htmx and Alpine.js scripts Nebula embeds, at the path that

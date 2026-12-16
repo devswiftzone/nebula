@@ -19,8 +19,26 @@ private struct GreetingPage: HTMLPage {
     }
 }
 
-private func routes(_ app: Application) {
+extension LiveChannel {
+    fileprivate static let greeting: LiveChannel = "greeting"
+}
+
+/// Sends one update once a client is connected to `hub`, then closes every connection.
+private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
+    Task {
+        var attempts = 0
+        while await hub.clientCount == 0, attempts < 500 {
+            try? await Task.sleep(for: .milliseconds(10))
+            attempts += 1
+        }
+        await hub.send(.greeting) { P("Hi") }
+        await hub.finishAll()
+    }
+}
+
+private func routes(_ app: Application, liveHub: LiveHub) {
     app.serveNebulaScripts()
+    app.serveLive(liveHub)
     app.get("page") { _ in
         GreetingPage(name: "<Ada>")
     }
@@ -39,9 +57,10 @@ private func routes(_ app: Application) {
 
 /// Runs `test` with an app that has the test routes, and a function that sends a GET.
 private func withRoutes(
+    liveHub: LiveHub = LiveHub(heartbeat: nil),
     _ test: (_ get: (String, [String: String]) async throws -> TestResponse) async throws -> Void
 ) async throws {
-    try await withApp(configure: { routes($0) }) { app in
+    try await withApp(configure: { routes($0, liveHub: liveHub) }) { app in
         try await app.testing { client in
             try await test { path, headers in
                 var fields = HTTPFields()
@@ -62,10 +81,11 @@ private func withRoutes(
 
 /// Runs `test` with an app that has the test routes, and a function that sends a GET.
 private func withRoutes(
+    liveHub: LiveHub = LiveHub(heartbeat: nil),
     _ test: (_ get: (String, [String: String]) async throws -> TestResponse) async throws -> Void
 ) async throws {
     let app = try await Application.make(.testing)
-    routes(app)
+    routes(app, liveHub: liveHub)
     do {
         try await test { path, headers in
             var result: TestResponse?
@@ -114,6 +134,18 @@ private func withRoutes(
             let full = try await get("/fragment", [:])
             #expect(full.body == "<ul><li>Full</li></ul>")
         }
+    }
+
+    @Test func streamsLiveUpdates() async throws {
+        let liveHub = LiveHub(heartbeat: nil)
+        let sender = sendOnceConnected(liveHub)
+        try await withRoutes(liveHub: liveHub) { get in
+            let response = try await get("/_nebula/live", [:])
+            #expect(response.status == 200)
+            #expect(response.header("Content-Type") == "text/event-stream")
+            #expect(response.body == ": connected\n\nevent: greeting\ndata: <p>Hi</p>\n\n")
+        }
+        await sender.value
     }
 
     @Test func servesScripts() async throws {
