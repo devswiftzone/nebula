@@ -51,6 +51,7 @@ public struct HomePage: HTML {
                         Dropdown()
                         NebulaUICard(swatch: swatch)
                         SettingsPanel(settings: settings)
+                        TabsCard()
                         TodoCard(todos: todos)
                     }
                     .class("mt-6 grid gap-6 md:grid-cols-2")
@@ -183,12 +184,14 @@ public struct Counter: HTML {
 struct Dropdown: HTML {
     var body: some HTML {
         Div {
-            H3("Alpine dropdown").class("font-semibold")
-            P("Opens without a request; click outside to close it.").class("text-sm text-slate-600 dark:text-slate-400")
+            H3("Client-state dropdown").class("font-semibold")
+            P("Opens without a request, with a transition; click outside to close it.")
+                .class("text-sm text-slate-600 dark:text-slate-400")
             Div {
                 Button("Options")
                     .type("button")
-                    .xOn("click", "open = !open")
+                    .toggles("open")
+                    .style(when: .state("open")) { $0.background(.cardBorder) }
                     .class(
                         "rounded-md border border-slate-300 px-4 py-2 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700"
                     )
@@ -197,17 +200,57 @@ struct Dropdown: HTML {
                         Li(item).class("px-4 py-2 hover:bg-slate-50 dark:hover:bg-slate-700")
                     }
                 }
-                .xShow("open")
-                .xTransition()
+                .visible(when: "open")
+                .transition(.scale(0.95).combined(with: .offset(y: -4)))
                 .xOn("click", "open = false", modifiers: .outside)
-                .xCloak()
                 .class(
                     "absolute mt-2 w-48 rounded-md border border-slate-200 bg-white py-1 shadow-lg "
                         + "dark:border-slate-700 dark:bg-slate-800")
             }
-            .xData("{ open: false }")
+            .clientState("open", false)
             .class("relative mt-4")
         }
         .card()
+    }
+}
+
+/// Tabs that switch in the browser, and a detail that opens with a transition:
+/// client state, with no request.
+struct TabsCard: HTML {
+    var body: some HTML {
+        VStack(alignment: .leading, spacing: 8) {
+            H3("Tabs and client state").font(.headline)
+            P("TabView switches in the browser, with no request. The arrow keys move between tabs.")
+                .font(.subheadline)
+                .foregroundStyle(.mutedText)
+            TabView(id: "demo-tabs") {
+                Tab("Overview") {
+                    P("Every tab is in the page; Alpine.js shows the chosen one.")
+                }
+                Tab("Details") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button("Show more").toggles("more").buttonStyle(.bordered)
+                        P("Shown with visible(when:) and a transition, all in Swift.")
+                            .visible(when: "more")
+                            .transition(.opacity.combined(with: .offset(y: -8)))
+                    }
+                    .clientState("more", false)
+                }
+                Tab("Shortcuts") {
+                    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
+                        GridRow {
+                            Span("← →").monospaced(); Span("Previous and next tab")
+                        }
+                        GridRow {
+                            Span("Tab").monospaced(); Span("Into the panel")
+                        }
+                    }
+                }
+            }
+            .tint(.brand)
+            .frame(maxWidth: .infinity)
+        }
+        .card()
+        .class("md:col-span-2")
     }
 }
