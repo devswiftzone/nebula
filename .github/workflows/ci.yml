@@ -72,7 +72,7 @@ jobs:
           Package.swift Tests Examples/*/Sources
           Sources/Nebula Sources/NebulaVapor Sources/NebulaHummingbird Sources/NebulaUI
           Sources/NebulaIcons Sources/NebulaIconsGenerator Sources/nebula-icons Plugins
-          Sources/NebulaAssets/NebulaAssets.swift
+          Sources/NebulaAssets/NebulaAssets.swift Sources/NebulaAssets/NebulaRuntimeSource.swift
 
   docs:
     name: Documentation

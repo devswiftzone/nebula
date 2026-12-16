@@ -64,3 +64,32 @@ public struct HTMLAttributes: Sendable, Hashable, Sequence {
         storage.removeAll { $0.name == name }
     }
 }
+
+// MARK: Style rules
+
+extension HTMLAttribute {
+    /// The start of the names of attributes that carry CSS rules instead of markup.
+    static let styleRulePrefix = "\u{1}nebula-style-rule:"
+
+    /// An attribute that is not written, but adds `rule` to the page's CSS when
+    /// its element is rendered. See ``HTMLRenderer/addStyleRule(_:)``.
+    ///
+    /// Set it on an element with the class the rule selects, so the element and
+    /// its rule travel together, in a page or in a fragment. `key` tells rules apart:
+    /// an element keeps one rule for each key.
+    public static func styleRule(_ key: String, _ rule: String) -> HTMLAttribute {
+        HTMLAttribute(styleRulePrefix + key, rule)
+    }
+
+    /// A class name made from `css`, such as `n-3f9a2c1b`: the same text gives the
+    /// same name in every page and fragment, so a rule written twice is harmless.
+    public static func generatedClassName(for css: String) -> String {
+        // 32-bit FNV-1a.
+        var hash: UInt32 = 0x811c_9dc5
+        for byte in css.utf8 {
+            hash = (hash ^ UInt32(byte)) &* 0x0100_0193
+        }
+        let hex = String(hash, radix: 16)
+        return "n-" + String(repeating: "0", count: 8 - hex.count) + hex
+    }
+}

@@ -36,7 +36,7 @@ swift format lint --strict --recursive \
   Package.swift Tests Examples/*/Sources \
   Sources/Nebula Sources/NebulaVapor Sources/NebulaHummingbird Sources/NebulaUI \
   Sources/NebulaIcons Sources/NebulaIconsGenerator Sources/nebula-icons Plugins \
-  Sources/NebulaAssets/NebulaAssets.swift
+  Sources/NebulaAssets/NebulaAssets.swift Sources/NebulaAssets/NebulaRuntimeSource.swift
 
 # Documentation (the DocC plugin is only added when NEBULA_DOCS is set)
 NEBULA_DOCS=1 swift package generate-documentation --target Nebula --warnings-as-errors

@@ -48,6 +48,7 @@ public struct Document<HeadContent: HTML, BodyContent: HTML>: PrimitiveHTML, Att
                 Meta().name("viewport").content("width=device-width, initial-scale=1")
                 Title(html.title)
                 html.head
+                RawHTML(HTMLRenderer.styleMarker)  // where the collected CSS rules go
             }
             HTMLElement<Tags.body, BodyContent>(attributes: html.attributes, content: html.bodyContent)
         }

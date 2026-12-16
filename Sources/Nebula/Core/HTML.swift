@@ -39,14 +39,17 @@ extension HTML {
     public func render() -> String {
         var renderer = HTMLRenderer()
         Self._render(self, into: &renderer)
+        renderer.finishStyles(from: 0)
         return renderer.string
     }
 
     /// Renders this HTML as UTF-8 bytes, appending them to `bytes`.
     public func render(into bytes: inout [UInt8]) {
+        let start = bytes.count
         var renderer = HTMLRenderer(bytes: bytes)
         bytes = []
         Self._render(self, into: &renderer)
+        renderer.finishStyles(from: start)
         bytes = renderer.bytes
     }
 }

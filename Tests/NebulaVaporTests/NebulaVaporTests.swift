@@ -269,6 +269,9 @@ private func withRoutes(
             #expect(htmx.body.hasPrefix("var htmx"))
 
             #expect(try await get("/_nebula/\(AlpineScript.fileName)", [:]).status == 200)
+            let runtime = try await get("/_nebula/\(NebulaRuntimeScript.fileName)", [:])
+            #expect(runtime.status == 200)
+            #expect(runtime.body.contains("data-nebula-styles"))
             #expect(try await get("/_nebula/nope.js", [:]).status == 404)
         }
     }

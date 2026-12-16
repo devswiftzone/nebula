@@ -201,6 +201,10 @@ private enum NameForm {
                 #expect(response.headers[.cacheControl]?.contains("immutable") == true)
                 #expect(String(buffer: response.body).hasPrefix("var htmx"))
             }
+            try await client.execute(uri: "/_nebula/\(NebulaRuntimeScript.fileName)", method: .get) { response in
+                #expect(response.status == .ok)
+                #expect(String(buffer: response.body).contains("data-nebula-styles"))
+            }
             try await client.execute(uri: "/_nebula/nope.js", method: .get) { response in
                 #expect(response.status == .notFound)
             }
