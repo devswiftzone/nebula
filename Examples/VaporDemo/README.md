@@ -19,7 +19,7 @@ or from the repository root:
 swift run --package-path Examples/VaporDemo
 ```
 
-Then open <http://localhost:8080> in two tabs. Click **+1**, pick a color, or add, tick and delete to-dos, in one: the other updates too.
+Then open <http://localhost:8080> in two tabs. Click **+1**, pick a color, move a setting, or add, tick and delete to-dos, in one: the other updates too.
 
 ## What to look at
 
@@ -31,6 +31,9 @@ Then open <http://localhost:8080> in two tabs. Click **+1**, pick a color, or ad
 - `Examples/DemoPages/Sources/DemoPages/NebulaUICard.swift`: a card written only
   with NebulaUI: stacks, a `ZStack` over a `Color`, modifiers, `hoverStyle`, and
   buttons with `.onClick(DemoActions.pickSwatch, swatch.name)`.
+- `Examples/DemoPages/Sources/DemoPages/SettingsCard.swift`: NebulaUI's `Toggle`,
+  `Slider`, `Stepper`, segmented `Picker` and `ProgressView`, each running an action
+  in `DemoActions` that sends the new settings to every open page.
 - `POST /todos` is a route of its own: it checks the title with `FormValidation`
   and `TodoFields`, and answers with the form and its errors. Try a title of only
   spaces, which the browser lets through, to see the server's error. The list

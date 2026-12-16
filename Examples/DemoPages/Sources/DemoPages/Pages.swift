@@ -11,11 +11,13 @@ public struct HomePage: HTML {
     public var count: Int
     public var todos: [Todo]
     public var swatch: String
+    public var settings: Settings
 
-    public init(count: Int, todos: [Todo] = [], swatch: String = Swatch.all[0].name) {
+    public init(count: Int, todos: [Todo] = [], swatch: String = Swatch.all[0].name, settings: Settings = Settings()) {
         self.count = count
         self.todos = todos
         self.swatch = swatch
+        self.settings = settings
     }
 
     /// The page with the current state of the demo.
@@ -23,7 +25,8 @@ public struct HomePage: HTML {
         HomePage(
             count: await DemoState.counter.count,
             todos: await DemoState.todos.all,
-            swatch: await DemoState.swatch.name
+            swatch: await DemoState.swatch.name,
+            settings: await DemoState.settings.current
         )
     }
 
@@ -46,6 +49,7 @@ public struct HomePage: HTML {
                         }
                         Dropdown()
                         NebulaUICard(swatch: swatch)
+                        SettingsPanel(settings: settings)
                         TodoCard(todos: todos)
                     }
                     .class("mt-6 grid gap-6 md:grid-cols-2")

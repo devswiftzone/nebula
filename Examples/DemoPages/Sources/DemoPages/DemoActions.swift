@@ -5,6 +5,7 @@ public enum DemoState {
     public static let counter = CounterStore()
     public static let todos = TodoStore()
     public static let swatch = SwatchStore()
+    public static let settings = SettingsStore()
 }
 
 /// The counter's value.
@@ -44,8 +45,33 @@ public enum DemoActions {
         await LiveHub.shared.send(.swatch) { SwatchPreview(swatch: swatch) }
     }
 
+    public static let setNotifications = Action("settings.notifications", input: Bool.self) { isOn, _ in
+        await sendSettings(await DemoState.settings.update { $0.notifications = isOn })
+    }
+
+    public static let setVolume = Action("settings.volume", input: Double.self) { volume, _ in
+        await sendSettings(await DemoState.settings.update { $0.volume = min(max(volume, 0), 100) })
+    }
+
+    public static let setFontSize = Action("settings.font-size", input: Int.self) { size, _ in
+        await sendSettings(await DemoState.settings.update { $0.fontSize = min(max(size, 12), 24) })
+    }
+
+    public static let setTheme = Action("settings.theme", input: String.self) { theme, _ in
+        // The page sends the value, so check it is one the picker offers.
+        guard Settings.themes.contains(where: { $0.value == theme }) else { return }
+        await sendSettings(await DemoState.settings.update { $0.theme = theme })
+    }
+
     /// Every action, for `serveActions`.
-    public static let all: [any ServerAction] = [increment, toggleTodo, deleteTodo, clearDone, pickSwatch]
+    public static let all: [any ServerAction] = [
+        increment, toggleTodo, deleteTodo, clearDone, pickSwatch,
+        setNotifications, setVolume, setFontSize, setTheme,
+    ]
+
+    private static func sendSettings(_ settings: Settings) async {
+        await LiveHub.shared.send(.settings) { SettingsCard(settings: settings) }
+    }
 
     private static func sendTodos(_ todos: [Todo]) async {
         await LiveHub.shared.send(.todos) { TodoList(todos: todos) }
