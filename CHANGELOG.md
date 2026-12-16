@@ -6,6 +6,32 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+### Added
+
+- Server actions: `Action` runs named server code from an event in the page,
+  with an optional typed input (`Int`, `String`, or any `ActionInput`), and
+  answers with nothing or with HTML (`Action(responding:)`).
+- `serveActions` in `NebulaVapor` and `NebulaHummingbird` serves them at
+  `/_nebula/actions/<name>`.
+- The `NebulaUI` module:
+  - `VStack`, `HStack`, `ZStack`, `Spacer`, `Divider` and `Image`, with
+    alignments and spacing;
+  - `Color`, `Font` and `Length`;
+  - the modifiers `padding`, `background`, `foregroundStyle`, `frame`,
+    `cornerRadius`, `border`, `opacity`, `shadow`, `font`, `bold`, `italic`,
+    `multilineTextAlignment`, `offset`, `scaleEffect` and `cursor`, written as
+    inline styles, and `UIStyle` for styles of your own;
+  - `hoverStyle`, which changes the style on hover in the browser with Alpine.js;
+  - `onClick`, `onDoubleClick`, `onHover`, `onMouseEnter`, `onMouseLeave`,
+    `onChange`, `onSubmit` and `on(_:_:)`, which run server actions.
+
+### Changed
+
+- The demos run the counter and the to-do buttons as server actions, and have a
+  NebulaUI card whose color every open page sees.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
@@ -77,7 +103,8 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.3.0...HEAD
+[0.3.0]: https://github.com/devswiftzone/nebula/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/devswiftzone/nebula/compare/0.1.3...0.2.0
 [0.1.3]: https://github.com/devswiftzone/nebula/compare/0.1.2...0.1.3
 [0.1.2]: https://github.com/devswiftzone/nebula/compare/0.1.1...0.1.2
