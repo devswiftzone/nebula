@@ -6,6 +6,17 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-15
+
+### Added
+
+- Live updates: `Live` regions, `.live()`, `LiveChannel` and `LiveHub` update part
+  of a page on every connected client when the server sends HTML, over
+  server-sent events.
+- `app.serveLive()` in `NebulaVapor` and `router.serveLive()` in `NebulaHummingbird`.
+  NebulaVapor closes live connections when the app shuts down.
+- `NebulaAssets` embeds htmx's SSE extension 2.2.4, and `NebulaScripts` loads it.
+
 ## [0.1.1] - 2026-12-15
 
 ### Added
@@ -34,6 +45,7 @@ All notable changes to this project are listed here. The format follows
 - `NebulaHummingbird`: the same for Hummingbird 2.
 - DocC documentation, and the Vapor and Hummingbird demo apps.
 
-[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.1.1...HEAD
+[Unreleased]: https://github.com/devswiftzone/nebula/compare/0.1.2...HEAD
+[0.1.2]: https://github.com/devswiftzone/nebula/compare/0.1.1...0.1.2
 [0.1.1]: https://github.com/devswiftzone/nebula/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/devswiftzone/nebula/releases/tag/0.1.0
