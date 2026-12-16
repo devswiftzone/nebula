@@ -6,6 +6,7 @@ public enum DemoState {
     public static let todos = TodoStore()
     public static let swatch = SwatchStore()
     public static let settings = SettingsStore()
+    public static let profile = ProfileStore()
 }
 
 /// The counter's value.
@@ -34,6 +35,27 @@ public enum DemoActions {
 
     public static let deleteTodo = Action("todo.delete", input: Int.self) { id, _ in
         await sendTodos(await DemoState.todos.delete(id: id))
+    }
+
+    /// Answers with the to-dos that match what was typed, for the page that searched.
+    /// The other pages, and the next live update, show the whole list.
+    public static let searchTodos = Action(responding: "todo.search", input: String.self) { query, _ in
+        let query = String(query.trimmingWhitespace).lowercased()
+        let todos = await DemoState.todos.all
+        let matching = query.isEmpty ? todos : todos.filter { $0.title.lowercased().contains(query) }
+        return .html { TodoList(todos: matching, query: query) }
+    }
+
+    /// Checks the profile form, and answers with it: with its errors and status 422,
+    /// or saved.
+    public static let saveProfile = Action(responding: "profile.save") { context in
+        let validation = FormValidation(context.form, fields: ProfileFields.all)
+        let profile = Profile(validation)
+        guard validation.isValid else {
+            return .html(status: 422) { ProfileForm(profile: profile, validation: validation) }
+        }
+        await DemoState.profile.save(profile)
+        return .html { ProfileForm(profile: profile, validation: validation, isSaved: true) }
     }
 
     public static let clearDone = Action("todo.clear-done") { _ in
@@ -65,7 +87,7 @@ public enum DemoActions {
 
     /// Every action, for `serveActions`.
     public static let all: [any ServerAction] = [
-        increment, toggleTodo, deleteTodo, clearDone, pickSwatch,
+        increment, toggleTodo, deleteTodo, searchTodos, clearDone, pickSwatch, saveProfile,
         setNotifications, setVolume, setFontSize, setTheme,
     ]
 

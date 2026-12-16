@@ -4,6 +4,7 @@ import NebulaUI
 enum DemoPage {
     case home
     case guide
+    case settings
 }
 
 /// What every page of the demo shares: the `<head>`, the live connection, and a
@@ -52,6 +53,7 @@ struct NavigationBar: HTML {
             HStack(spacing: 20) {
                 link("Home", to: "/", isCurrent: page == .home)
                 link("Guide", to: "/guide", isCurrent: page == .guide)
+                link("Settings", to: "/settings", isCurrent: page == .settings)
             }
         }
         .aria("label", "Pages")

@@ -14,6 +14,9 @@ router.get("/") { _, _ in
 router.get("/guide") { _, _ in
     HTMLResponse(GuidePage())
 }
+router.get("/settings") { _, _ in
+    HTMLResponse(await SettingsPage.current())
+}
 
 // Adding a to-do is a route of its own, as it answers with the form and its errors.
 

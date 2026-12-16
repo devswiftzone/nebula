@@ -78,7 +78,7 @@ public actor TodoStore {
 }
 
 extension String {
-    fileprivate var trimmingWhitespace: Substring {
+    var trimmingWhitespace: Substring {
         let isSpace: (Character) -> Bool = { $0.isWhitespace }
         guard let start = firstIndex(where: { !isSpace($0) }),
             let end = lastIndex(where: { !isSpace($0) })
@@ -103,10 +103,13 @@ public struct TodoCard: HTML {
 
             TodoForm()
 
-            // Replaced on every open page when the server sends a new list.
+            // Replaced on every open page when the server sends a new list. The
+            // search answers this page alone, with the matching to-dos.
             Live(.todos) {
                 TodoList(todos: todos)
             }
+            .searchable(prompt: "Search to-dos", action: DemoActions.searchTodos, target: "#todos")
+            .padding(.top, 16)
         }
         .card()
         .class("md:col-span-2")
@@ -152,24 +155,30 @@ public struct TodoForm: HTML {
 /// The to-dos and how many are left. Every change sends this back, and to every open page.
 public struct TodoList: HTML {
     public var todos: [Todo]
+    /// What the to-dos were searched for, if anything.
+    public var query: String
 
-    public init(todos: [Todo]) {
+    public init(todos: [Todo], query: String = "") {
         self.todos = todos
+        self.query = query
     }
 
     public var body: some HTML {
         let remaining = todos.count { !$0.isDone }
         let done = todos.count - remaining
         return Div {
-            if todos.isEmpty {
+            if todos.isEmpty && !query.isEmpty {
+                ContentUnavailableView("No results", description: "No to-do matches “\(query)”.")
+            } else if todos.isEmpty {
                 ContentUnavailableView("Nothing to do yet", description: "Add a to-do above.") {
                     Icon(.listX)
                 }
             } else {
+                // A delete button on each row: on hover or focus, or by swiping on a phone.
                 List(todos) { todo in
                     TodoRow(todo: todo)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                 }
+                .onDelete(DemoActions.deleteTodo)
                 .listStyle(.plain)
             }
             Div {
@@ -213,10 +222,6 @@ struct TodoRow: HTML {
             Span(todo.title)
                 .class("flex-1")
                 .class("text-slate-400 line-through", when: todo.isDone)
-            Button { Icon(.trash2, label: "Delete: \(todo.title)") }
-                .type("button")
-                .onClick(DemoActions.deleteTodo, todo.id)
-                .class("px-2 text-slate-400 hover:text-red-600")
         }
         .class("flex items-center gap-3")
     }
