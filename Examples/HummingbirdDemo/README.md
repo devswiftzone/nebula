@@ -30,7 +30,8 @@ Set `PORT` to use another port: `PORT=8081 swift run`.
   state and sends the new HTML to every open page with `LiveHub.shared.send`, and
   `router.serveLive()` serves that live connection.
 - `Examples/DemoPages/Sources/DemoPages/NebulaUICard.swift`: a card written only
-  with NebulaUI: stacks, a `ZStack` over a `Color`, modifiers, `hoverStyle`, and
+  with NebulaUI: stacks, a `ZStack` over a gradient, an `overlay`, round swatches
+  cut with `clipShape(Circle())`, `hoverStyle`, and
   buttons with `.onClick(DemoActions.pickSwatch, swatch.name)`.
 - `Examples/DemoPages/Sources/DemoPages/SettingsCard.swift`: NebulaUI's `Toggle`,
   `Slider`, `Stepper`, segmented `Picker` and `ProgressView`, each running an action

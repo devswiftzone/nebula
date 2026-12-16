@@ -10,6 +10,11 @@ public struct Swatch: Sendable, Equatable {
     public let name: String
     public let color: Color
 
+    /// The color, fading to a lighter shade across.
+    public var gradient: LinearGradient {
+        LinearGradient(colors: [color, color.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
     public static let all = [
         Swatch(name: "Indigo", color: .indigo),
         Swatch(name: "Teal", color: .teal),
@@ -35,8 +40,8 @@ public actor SwatchStore {
     }
 }
 
-/// A card written only with NebulaUI: stacks, colors, modifiers, a hover style, and
-/// buttons that run a server action whose result reaches every page live.
+/// A card written only with NebulaUI: stacks, shapes, gradients, an overlay, a hover
+/// style, and buttons that run a server action whose result reaches every page live.
 struct NebulaUICard: HTML {
     var swatch: String
 
@@ -56,8 +61,8 @@ struct NebulaUICard: HTML {
                         .type("button")
                         .aria("label", swatch.name)
                         .frame(width: 32, height: 32)
-                        .background(swatch.color)
-                        .cornerRadius(16)
+                        .background(swatch.gradient)
+                        .clipShape(Circle())
                         .border(.white, width: 2)
                         .shadow(color: Color.black.opacity(0.25), radius: 3, y: 1)
                         .cursor("pointer")
@@ -84,7 +89,7 @@ public struct SwatchPreview: HTML {
 
     public var body: some HTML {
         ZStack(alignment: .bottomLeading) {
-            swatch.color
+            Rectangle().fill(swatch.gradient)
             Span(swatch.name)
                 .font(.callout.bold())
                 .foregroundStyle(.white)
@@ -92,6 +97,19 @@ public struct SwatchPreview: HTML {
         }
         .frame(height: 96)
         .cornerRadius(10)
-        .uiStyle(UIStyle().setting("overflow", "hidden"))
+        .clipped()
+        .overlay(alignment: .topTrailing) {
+            // The outer space goes on a wrapper: modifiers on one element share its style.
+            Div {
+                Span("Live")
+                    .font(.caption.bold())
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(.ultraThinMaterial)
+                    .foregroundStyle(.white)
+                    .clipShape(Capsule())
+            }
+            .padding(10)
+        }
     }
 }
