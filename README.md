@@ -45,7 +45,7 @@ Nebula needs Swift 6.2 or later, on macOS 14+ or Linux. Add it to `Package.swift
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.2"),
+    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.3"),
 ],
 targets: [
     .executableTarget(
@@ -129,7 +129,7 @@ app.get("about") { _ in AboutPage() }
 trait; the API is the same, and the build stops with a clear error if you forget it:
 
 ```swift
-.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.2", traits: ["Vapor5"]),
+.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.3.3", traits: ["Vapor5"]),
 ```
 
 ## Hummingbird
@@ -251,6 +251,19 @@ Picker("Theme", selection: settings.theme, options: themes, action: setTheme).pi
 There are also `ProgressView`, `DisclosureGroup`, `Menu`, `buttonStyle(_:)`,
 `textFieldStyle(_:)` and `tint(_:)`.
 
+Shapes, gradients and layers:
+
+```swift
+Image("/avatar.png", alt: "Ada")
+    .frame(width: 64, height: 64)
+    .clipShape(Circle())
+    .overlay(alignment: .bottomTrailing) {
+        Circle().fill(.green).frame(width: 14, height: 14)
+    }
+
+H1("Nebula").foregroundStyle(LinearGradient(colors: [.purple, .orange], startPoint: .leading, endPoint: .trailing))
+```
+
 ## Alpine.js
 
 ```swift
@@ -273,7 +286,7 @@ Div {
 - [Documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebula):
   getting started, components, htmx, Alpine.js, Vapor and Hummingbird.
 - [NebulaUI documentation](https://swiftpackageindex.com/devswiftzone/nebula/documentation/nebulaui):
-  layout, styling, interactions and controls.
+  layout, styling, interactions, controls, and shapes and gradients.
 - [`Examples/VaporDemo`](Examples/VaporDemo) and
   [`Examples/HummingbirdDemo`](Examples/HummingbirdDemo): the same live counter,
   live to-do list, NebulaUI card, live settings and Alpine.js dropdown on each server.

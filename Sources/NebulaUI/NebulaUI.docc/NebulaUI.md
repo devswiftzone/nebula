@@ -51,6 +51,25 @@ element, and mixes with CSS classes such as Tailwind's.
 - <doc:Styling>
 - <doc:Interactions>
 - <doc:Controls>
+- <doc:Shapes>
+
+### Shapes and gradients
+
+- ``Rectangle``
+- ``RoundedRectangle``
+- ``Circle``
+- ``Ellipse``
+- ``Capsule``
+- ``UIShape``
+- ``LinearGradient``
+- ``RadialGradient``
+- ``AngularGradient``
+- ``Gradient``
+- ``UIGradient``
+- ``Material``
+- ``UnitPoint``
+- ``Angle``
+- ``ContentMode``
 
 ### Controls
 

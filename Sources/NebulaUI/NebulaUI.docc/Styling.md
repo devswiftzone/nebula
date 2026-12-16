@@ -25,6 +25,20 @@ Setting the same property twice keeps the last value. The modifiers are
 On a component, which is not an element, a modifier wraps the component in a
 `<div>`, and the modifiers after it style that same `<div>`.
 
+### One element, one style
+
+In SwiftUI each modifier wraps the view, so their order matters: `.padding()`
+after `.background(.blue)` adds space outside the blue. Here the modifiers on an
+element all go into its one `style`, and a property set twice keeps the last
+value. To add space around a background, put the outer padding on a wrapper:
+
+```swift
+Div {
+    Span("New").padding(.horizontal, 8).background(.blue).clipShape(Capsule())
+}
+.padding(10)
+```
+
 ## Colors and fonts
 
 ``Color`` has the named colors of SwiftUI, and takes any CSS color:
