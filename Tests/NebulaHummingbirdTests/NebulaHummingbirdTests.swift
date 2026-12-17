@@ -22,14 +22,38 @@ private struct ScopeError: Error {}
 /// An error an authorize check throws, to see the action refused.
 private struct AuthError: Error {}
 
+/// How long to wait between checks for live clients to register with the hub.
+private let connectPollInterval: Duration = .milliseconds(10)
+/// How many checks to allow before declaring the expected connections never arrived.
+private let connectPollLimit = 500
+
+/// Waits until `count` clients are connected to `hub`, and reports whether they
+/// registered within the budget. A timeout fails here with a readable expectation,
+/// so it surfaces as itself instead of a body mismatch or a hang; callers must not
+/// send or finish the hub when this returns `false`.
+private func waitForClients(
+    _ hub: LiveHub,
+    count: Int,
+    sourceLocation: SourceLocation = #_sourceLocation
+) async -> Bool {
+    var polls = 0
+    while await hub.clientCount < count, polls < connectPollLimit {
+        try? await Task.sleep(for: connectPollInterval)
+        polls += 1
+    }
+    let connected = await hub.clientCount
+    #expect(
+        connected >= count,
+        "only \(connected) of \(count) live clients connected within the readiness budget",
+        sourceLocation: sourceLocation
+    )
+    return connected >= count
+}
+
 /// Sends one update once a client is connected to `hub`, then closes every connection.
 private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
     Task {
-        var attempts = 0
-        while await hub.clientCount == 0, attempts < 500 {
-            try? await Task.sleep(for: .milliseconds(10))
-            attempts += 1
-        }
+        guard await waitForClients(hub, count: 1) else { return }
         await hub.send(.greeting) { P("Hi") }
         await hub.finishAll()
     }
@@ -143,11 +167,7 @@ private enum NameForm {
     @Test func scopedLiveUpdatesReachOnlyTheirScope() async throws {
         let liveHub = LiveHub(heartbeat: nil)
         let sender = Task {
-            var attempts = 0
-            while await liveHub.clientCount < 3, attempts < 500 {
-                try? await Task.sleep(for: .milliseconds(10))
-                attempts += 1
-            }
+            guard await waitForClients(liveHub, count: 3) else { return }
             await liveHub.send(.greeting, to: "ada") { P("Ada") }
             await liveHub.send(.greeting) { P("Public") }
             await liveHub.finishAll()
@@ -173,6 +193,18 @@ private enum NameForm {
         try await app.test(.router) { client in
             let response = try await client.execute(uri: "/_nebula/live", method: .get)
             #expect(response.status == .internalServerError)
+            #expect(response.headers[.contentType] != "text/event-stream")
+        }
+        #expect(await liveHub.clientCount == 0)
+    }
+
+    @Test func throwingHTTPErrorScopeKeepsItsStatus() async throws {
+        let liveHub = LiveHub(heartbeat: nil)
+        let app = makeApp(liveHub: liveHub, liveScope: { _, _ in throw HTTPError(.serviceUnavailable) })
+        try await app.test(.router) { client in
+            let response = try await client.execute(uri: "/_nebula/live", method: .get)
+            // A framework HTTP error keeps its own status; only other errors answer 500.
+            #expect(response.status == .serviceUnavailable)
             #expect(response.headers[.contentType] != "text/event-stream")
         }
         #expect(await liveHub.clientCount == 0)

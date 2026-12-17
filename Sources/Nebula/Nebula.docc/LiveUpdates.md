@@ -102,8 +102,17 @@ app.serveLive(scope: { req in
     req.session.data["userID"]  // nil for a signed-out visitor: a public connection
 })
 
-// Only that user's connections receive the update:
-await LiveHub.shared.send(.inbox, to: userID) { Inbox(messages) }
+app.post("inbox", "refresh") { req in
+    // `to: nil` means a PUBLIC broadcast to every public connection. Guard the
+    // optional user ID BEFORE sending: passing a signed-out visitor's nil would
+    // silently widen one user's update to everyone.
+    guard let userID = req.session.data["userID"] else {
+        throw Abort(.unauthorized)
+    }
+    // Only that user's connections receive the update:
+    await LiveHub.shared.send(.inbox, to: userID) { Inbox(messages) }
+    return HTMLResponse { Inbox(messages) }
+}
 ```
 
 With Hummingbird, derive it from the context's identity:
@@ -120,6 +129,12 @@ If the closure throws, the connection is refused: an `Abort` (Vapor) or
 Scope names stay on the server. They are never sent to the client or rendered
 into the page, so pick names an outsider cannot guess, such as a user ID from
 the session, not a name the client chooses.
+
+A scoped send that matches no connection is a silent no-op by design: `send`
+returns `Void` and reports no delivery result, so an update for a scope with no
+live connections — a user who closed their last tab, or a scope string that no
+longer matches after re-login — is discarded. Derive the scopes you send to from
+the same source as the `serveLive` closure, so the two cannot drift apart.
 
 ## Topics
 

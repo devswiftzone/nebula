@@ -106,6 +106,24 @@ private func drain(_ iterator: inout AsyncStream<[UInt8]>.Iterator) async -> [St
         #expect(await drain(&bob) == [": connected\n\n", "event: counter\ndata: <span>B</span>\n\n"])
     }
 
+    @Test func scopedSendReachesEveryConnectionOfItsScope() async {
+        let hub = LiveHub(heartbeat: nil)
+        var adaTab = await hub.connect(scope: "ada").makeAsyncIterator()
+        var adaPhone = await hub.connect(scope: "ada").makeAsyncIterator()
+        var bob = await hub.connect(scope: "bob").makeAsyncIterator()
+        var publicClient = await hub.connect().makeAsyncIterator()
+
+        await hub.send(.counter, to: "ada") { Span("A") }
+        await hub.finishAll()
+
+        // One user with two connections: both receive the scoped update.
+        let delivered = [": connected\n\n", "event: counter\ndata: <span>A</span>\n\n"]
+        #expect(await drain(&adaTab) == delivered)
+        #expect(await drain(&adaPhone) == delivered)
+        #expect(await drain(&bob) == [": connected\n\n"])
+        #expect(await drain(&publicClient) == [": connected\n\n"])
+    }
+
     @Test func heartbeatsReachScopedClients() async {
         let hub = LiveHub(heartbeat: .milliseconds(10))
         var client = await hub.connect(scope: "ada").makeAsyncIterator()

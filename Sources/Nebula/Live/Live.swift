@@ -162,6 +162,9 @@ public actor LiveHub {
     }
 
     private var clients: [Int: Client] = [:]
+    /// The client IDs grouped by scope, so a send visits only its recipients
+    /// instead of scanning every connection.
+    private var idsByScope: [String?: Set<Int>] = [:]
     private var nextID = 0
     private var heartbeatTask: Task<Void, Never>?
 
@@ -191,6 +194,7 @@ public actor LiveHub {
         let id = nextID
         nextID += 1
         clients[id] = Client(scope: scope, continuation: continuation)
+        idsByScope[scope, default: []].insert(id)
         continuation.onTermination = { [weak self] _ in
             Task { await self?.disconnect(id) }
         }
@@ -223,8 +227,8 @@ public actor LiveHub {
     /// A scoped send reaches only connections of that scope; the default `nil`
     /// reaches only public (unscoped) connections, never scoped ones.
     public func send(_ event: LiveEvent, to scope: String? = nil) {
-        for client in clients.values where client.scope == scope {
-            client.continuation.yield(event.bytes)
+        for id in idsByScope[scope] ?? [] {
+            clients[id]?.continuation.yield(event.bytes)
         }
     }
 
@@ -233,6 +237,7 @@ public actor LiveHub {
     public func finishAll() {
         let finishing = clients.values
         clients.removeAll()
+        idsByScope.removeAll()
         stopHeartbeat()
         for client in finishing {
             client.continuation.finish()
@@ -240,7 +245,12 @@ public actor LiveHub {
     }
 
     private func disconnect(_ id: Int) {
-        clients[id] = nil
+        if let client = clients.removeValue(forKey: id) {
+            idsByScope[client.scope]?.remove(id)
+            if idsByScope[client.scope]?.isEmpty == true {
+                idsByScope[client.scope] = nil
+            }
+        }
         if clients.isEmpty {
             stopHeartbeat()
         }
@@ -252,15 +262,16 @@ public actor LiveHub {
             while !Task.isCancelled {
                 try? await Task.sleep(for: heartbeat)
                 guard !Task.isCancelled, let self else { return }
-                await self.sendToEveryClient(.heartbeat)
+                await self.sendHeartbeatToEveryClient()
             }
         }
     }
 
     /// Keeps every connection open, public or scoped: a heartbeat is not an update.
-    private func sendToEveryClient(_ event: LiveEvent) {
+    /// This is the only scope-bypassing fan-out; updates must go through `send(_:to:)`.
+    private func sendHeartbeatToEveryClient() {
         for client in clients.values {
-            client.continuation.yield(event.bytes)
+            client.continuation.yield(LiveEvent.heartbeat.bytes)
         }
     }
 
