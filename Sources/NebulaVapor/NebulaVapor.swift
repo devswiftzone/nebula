@@ -369,8 +369,10 @@ extension RoutesBuilder {
     ///
     /// After the `HX-Request` check and before the input converts or the action runs,
     /// the action's `authorize:` check runs; `false` or a thrown error answers 403 and
-    /// the action does not run. A thrown error's description is preserved in
-    /// `ActionError.forbidden`'s `cause` for diagnostics; the response is 403 either way.
+    /// the action does not run. A thrown error's description is logged server-side at
+    /// warning level through `request.logger`; a deliberate policy denial (`false`) is
+    /// not logged. The response is a bare 403 either way: the cause never appears in
+    /// its body or headers.
     public func serveActions(
         _ actions: any ServerAction...,
         at path: String = ActionRegistry.defaultPath,
@@ -403,7 +405,12 @@ extension RoutesBuilder {
                     throw Abort(.notFound)
                 }
                 return actionResponse(result)
-            } catch ActionError.forbidden(action: _, cause: _) {
+            } catch ActionError.forbidden(action: let action, cause: let cause) {
+                // A thrown authorize error is a fault the operator must see; a policy
+                // denial (cause nil) is normal operation and stays silent.
+                if let cause {
+                    request.logger.warning("Server action \(action) refused: authorize threw \(cause)")
+                }
                 throw Abort(.forbidden)
             } catch is ActionError {
                 throw Abort(.badRequest)

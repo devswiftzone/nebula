@@ -112,6 +112,15 @@ private struct SessionExpired: Error {
         await #expect(throws: ActionError.forbidden(action: "throwing", cause: String(describing: failure))) {
             try await throwing.run(value: nil, context: context())
         }
+        // Independently of how String(describing:) renders it, the cause carries the fixture's reason text.
+        do {
+            _ = try await throwing.run(value: nil, context: context())
+            Issue.record("the throwing action should have refused the request")
+        } catch ActionError.forbidden(action: _, cause: let cause) {
+            #expect(cause?.contains("session expired") == true)
+        } catch {
+            Issue.record("unexpected error: \(error)")
+        }
     }
 
     @Test func authorizeTrueRunsTheAction() async throws {

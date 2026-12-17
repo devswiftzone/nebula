@@ -9,8 +9,11 @@ private actor ProbeCounter {
     func run() { total += 1 }
 }
 
-/// An error an authorize check throws, to see the action refused.
-private struct ProbeAuthError: Error {}
+/// An error an authorize check throws, to see the action refused. Its description
+/// carries a distinctive marker, so the tests can prove the 403 body omits it.
+private struct ProbeAuthError: Error, CustomStringConvertible {
+    var description: String { "probe-authorize-failure-9f3ae7" }
+}
 
 @Suite struct ActionAuthorizationBoundaryTests {
     @Test func authorizeThrowAfterReadingTheRequestHasNoEffects() async throws {
@@ -53,12 +56,14 @@ private struct ProbeAuthError: Error {}
         await #expect(throws: ActionError.forbidden(action: "throwing", cause: String(describing: failure))) {
             try await guarded[0].run(value: "5", context: ActionContext(form: [:], htmx: HXRequest { _ in nil }))
         }
-        // Over HTTP the cause stays on the server: still 403, with no effects.
+        // Over HTTP the cause stays on the server: 403 with no effects, and none of
+        // the error's text in the response body.
         try await withRoutes(guarded: guarded) { get in
             let htmx = ["Content-Type": "application/x-www-form-urlencoded", "HX-Request": "true"]
             let refused = try await get.send("POST", "/guarded/throwing", htmx, "value=5")
             #expect(refused.status == 403)
             #expect(await counter.total == 0)
+            #expect(!refused.body.contains(failure.description))
         }
     }
 

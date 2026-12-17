@@ -1,6 +1,8 @@
 import HTTPTypes
 import Hummingbird
 import HummingbirdTesting
+import Logging
+import NIOConcurrencyHelpers
 import NebulaHummingbird
 import Testing
 
@@ -11,14 +13,33 @@ private actor ProbeCounter {
     func run() { total += 1 }
 }
 
-/// An error an authorize check throws, to see the action refused.
-private struct ProbeAuthError: Error {}
+/// An error an authorize check throws, to see the action refused. Its description
+/// carries a distinctive marker, so the tests can prove the 403 body omits it.
+private struct ProbeAuthError: Error, CustomStringConvertible {
+    var description: String { "probe-authorize-failure-9f3ae7" }
+}
+
+/// Collects the log events the integration emits, to pin what the operator sees.
+private struct ProbeLogHandler: LogHandler {
+    let events: NIOLockedValueBox<[(level: Logger.Level, message: String)]>
+    var logLevel: Logger.Level = .trace
+    var metadata: Logger.Metadata = [:]
+
+    subscript(metadataKey key: String) -> Logger.Metadata.Value? {
+        get { metadata[key] }
+        set { metadata[key] = newValue }
+    }
+
+    func log(event: LogEvent) {
+        events.withLockedValue { $0.append((event.level, "\(event.message)")) }
+    }
+}
 
 /// Runs the guarded actions in an app, in the main suite's makeApp style.
-private func makeApp(guarded: [any ServerAction]) -> some ApplicationProtocol {
+private func makeApp(guarded: [any ServerAction], logger: Logger? = nil) -> some ApplicationProtocol {
     let router = Router()
     router.serveActions(guarded, at: "/guarded")
-    return Application(router: router)
+    return Application(router: router, logger: logger)
 }
 
 @Suite struct ActionAuthorizationBoundaryTests {
@@ -60,14 +81,23 @@ private func makeApp(guarded: [any ServerAction]) -> some ApplicationProtocol {
                 input: Int.self,
                 perform: { _, _ in await counter.run() },
                 authorize: { _ in throw failure }
-            )
+            ),
+            Action(
+                "denied",
+                input: Int.self,
+                perform: { _, _ in await counter.run() },
+                authorize: { _ in false }
+            ),
         ]
         // The dispatch guard preserves the authorize error's description in the cause.
         await #expect(throws: ActionError.forbidden(action: "throwing", cause: String(describing: failure))) {
             try await guarded[0].run(value: "5", context: ActionContext(form: [:], htmx: HXRequest { _ in nil }))
         }
-        // Over HTTP the cause stays on the server: still 403, with no effects.
-        try await makeApp(guarded: guarded).test(.router) { client in
+        // Over HTTP the cause stays on the server: 403 with no effects and none of the
+        // error's text in the body, while the operator sees the cause in the log.
+        let events = NIOLockedValueBox<[(level: Logger.Level, message: String)]>([])
+        let logger = Logger(label: "probe") { _ in ProbeLogHandler(events: events) }
+        try await makeApp(guarded: guarded, logger: logger).test(.router) { client in
             let form: HTTPFields = [
                 .contentType: "application/x-www-form-urlencoded", HTTPField.Name("HX-Request")!: "true",
             ]
@@ -75,6 +105,18 @@ private func makeApp(guarded: [any ServerAction]) -> some ApplicationProtocol {
                 uri: "/guarded/throwing", method: .post, headers: form, body: ByteBuffer(string: "value=5"))
             #expect(refused.status == .forbidden)
             #expect(await counter.total == 0)
+            #expect(!String(buffer: refused.body).contains(failure.description))
+            // The thrown cause is logged at warning level, naming the action and the cause.
+            let logged = events.withLockedValue { $0 }
+            #expect(
+                logged.contains {
+                    $0.level == .warning && $0.message.contains("throwing") && $0.message.contains(failure.description)
+                })
+            // A deliberate policy denial is normal operation: 403, and nothing logged.
+            let denied = try await client.execute(
+                uri: "/guarded/denied", method: .post, headers: form, body: ByteBuffer(string: "value=5"))
+            #expect(denied.status == .forbidden)
+            #expect(events.withLockedValue { $0.count } == logged.count)
         }
     }
 

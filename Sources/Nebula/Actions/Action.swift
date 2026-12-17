@@ -98,6 +98,10 @@ public enum ActionError: Error, Equatable, Sendable {
     /// `cause` is `nil` for a deliberate policy denial (`authorize` returned
     /// `false`), or the description of the error thrown inside `authorize`,
     /// preserved for diagnostics. The HTTP response is 403 either way.
+    ///
+    /// The cause is human-facing diagnostic text, unstable across error types and
+    /// instances and not a machine-readable code; it may embed whatever the thrown
+    /// error prints, and must not be echoed to clients.
     case forbidden(action: String, cause: String?)
 }
 

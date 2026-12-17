@@ -88,7 +88,9 @@ A served action is a route like any other, and the same rules apply.
   allowed.
 
   Keep `authorize:` as the authentication or coarse gate, and check ownership
-  in the action, on the input the framework converted:
+  in the action, on the input the framework converted. The ownership lookup and
+  the mutation must read the same records: one `store` here provides both
+  `owner(of:)` and `delete(id:)`.
 
   ```swift
   // NebulaVapor
@@ -96,13 +98,13 @@ A served action is a route like any other, and the same rules apply.
 
   let deleteTodo = Action("todo.delete", input: Int.self) { id, context in
       let user = try context.request.auth.require(User.self)
-      guard try await Todo.find(id, on: context.request.db)?.$owner.id == user.id else {
+      guard try await store.owner(of: id) == user.id else {
           throw Abort(.forbidden)
       }
-      let todos = await store.delete(id: id)
+      let remaining = await store.delete(id: id)
       // One user's data goes only to that user's scope, derived from the same
       // source as serveLive's closure above — never broadcast it unscoped.
-      await LiveHub.shared.send(.todos, to: user.id.description) { TodoList(todos: todos) }
+      await LiveHub.shared.send(.todos, to: user.id.description) { TodoList(todos: remaining) }
   } authorize: { context in
       context.request.auth.has(User.self)
   }
@@ -119,7 +121,7 @@ A served action is a route like any other, and the same rules apply.
       guard let user = context.requestContext(as: AppRequestContext.self)?.identity else {
           throw HTTPError(.unauthorized)
       }
-      guard try await todos.owner(of: id) == user.id else { throw HTTPError(.forbidden) }
+      guard try await store.owner(of: id) == user.id else { throw HTTPError(.forbidden) }
       let remaining = await store.delete(id: id)
       // The owner's scope, from the same identity serveLive's closure reads.
       await LiveHub.shared.send(.todos, to: user.id.description) { TodoList(todos: remaining) }
