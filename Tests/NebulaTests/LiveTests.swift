@@ -20,6 +20,18 @@ private func drain(_ iterator: inout AsyncStream<[UInt8]>.Iterator) async -> [St
     return chunks
 }
 
+/// Waits for a dropped stream's asynchronous disconnect to reach the hub, so the
+/// next send sees the pruned tables. The bounded wait keeps a broken disconnect a
+/// readable failure instead of a hang.
+private func waitForClientCount(_ hub: LiveHub, _ count: Int) async {
+    var polls = 0
+    while await hub.clientCount != count, polls < 500 {
+        await Task.yield()
+        polls += 1
+    }
+    #expect(await hub.clientCount == count)
+}
+
 @Suite struct LiveTests {
     @Test func rendersRegionsAndConnection() {
         let page = Main {
@@ -122,6 +134,52 @@ private func drain(_ iterator: inout AsyncStream<[UInt8]>.Iterator) async -> [St
         #expect(await drain(&adaPhone) == delivered)
         #expect(await drain(&bob) == [": connected\n\n"])
         #expect(await drain(&publicClient) == [": connected\n\n"])
+    }
+
+    @Test func scopedSendSurvivesPartialDisconnectOfItsScope() async {
+        let hub = LiveHub(heartbeat: nil)
+        var adaTab: AsyncStream<[UInt8]>.Iterator? = await hub.connect(scope: "ada").makeAsyncIterator()
+        var adaPhone: AsyncStream<[UInt8]>.Iterator? = await hub.connect(scope: "ada").makeAsyncIterator()
+        var bob = await hub.connect(scope: "bob").makeAsyncIterator()
+        var publicClient = await hub.connect().makeAsyncIterator()
+        #expect(await next(&adaTab!) == ": connected\n\n")
+
+        // Dropping the iterator ends the stream, which disconnects that client.
+        adaTab = nil
+        await waitForClientCount(hub, 3)
+
+        await hub.send(.counter, to: "ada") { Span("A1") }
+        await hub.send(.counter, to: "bob") { Span("B1") }
+        await hub.send(.counter) { Span("P1") }
+        // The scope's surviving connection still receives its scoped update.
+        #expect(await next(&adaPhone!) == ": connected\n\n")
+        #expect(await next(&adaPhone!) == "event: counter\ndata: <span>A1</span>\n\n")
+
+        adaPhone = nil
+        await waitForClientCount(hub, 2)
+
+        // With the scope's last connection gone, a further scoped send reaches nobody.
+        await hub.send(.counter, to: "ada") { Span("A2") }
+        await hub.send(.counter, to: "bob") { Span("B2") }
+        await hub.send(.counter) { Span("P2") }
+        await hub.finishAll()
+
+        // The other scope and the public client are unaffected throughout: they see
+        // only their own updates, never either scoped send to "ada".
+        #expect(
+            await drain(&bob) == [
+                ": connected\n\n",
+                "event: counter\ndata: <span>B1</span>\n\n",
+                "event: counter\ndata: <span>B2</span>\n\n",
+            ]
+        )
+        #expect(
+            await drain(&publicClient) == [
+                ": connected\n\n",
+                "event: counter\ndata: <span>P1</span>\n\n",
+                "event: counter\ndata: <span>P2</span>\n\n",
+            ]
+        )
     }
 
     @Test func heartbeatsReachScopedClients() async {

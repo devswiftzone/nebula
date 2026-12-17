@@ -5,7 +5,8 @@ import Vapor
 import VaporTesting
 
 /// What the tests check in a response, the same for Vapor 4 and Vapor 5.
-private struct TestResponse {
+/// Shared with ActionAuthorizationBoundaryTests in this module.
+struct TestResponse {
     var status: UInt
     var body: String
     var header: (String) -> String?
@@ -13,7 +14,7 @@ private struct TestResponse {
 
 /// Sends requests to the test app: `get(path, headers)` for a GET, `get.post(path, form:)`
 /// for a URL-encoded POST.
-private struct TestClient: Sendable {
+struct TestClient: Sendable {
     let send:
         @Sendable (_ method: String, _ path: String, _ headers: [String: String], _ body: String?) async throws ->
             TestResponse
@@ -68,7 +69,7 @@ private struct ScopeError: Error {}
 private struct AuthError: Error {}
 
 /// Reads a request header, the same for Vapor 4 and Vapor 5.
-private func header(_ request: Request, _ name: String) -> String? {
+func header(_ request: Request, _ name: String) -> String? {
     #if Vapor5 && canImport(NIOHTTPServer)
     HTTPField.Name(name).flatMap { request.headers[$0] }
     #else
@@ -91,9 +92,10 @@ private let connectPollInterval: Duration = .milliseconds(10)
 private let connectPollLimit = 500
 
 /// Waits until `count` clients are connected to `hub`, and reports whether they
-/// registered within the budget. A timeout fails here with a readable expectation,
-/// so it surfaces as itself instead of a body mismatch or a hang; callers must not
-/// send or finish the hub when this returns `false`.
+/// registered within the budget. On timeout the readiness expectation is recorded
+/// at the caller's site; the caller must then tear down with `finishAll()` and send
+/// no update, so the awaited response bodies end and the test fails readably
+/// instead of hanging.
 private func waitForClients(
     _ hub: LiveHub,
     count: Int,
@@ -116,7 +118,11 @@ private func waitForClients(
 /// Sends one update once a client is connected to `hub`, then closes every connection.
 private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
     Task {
-        guard await waitForClients(hub, count: 1) else { return }
+        guard await waitForClients(hub, count: 1) else {
+            // Teardown only: end the streams so the awaited bodies finish; no update is sent.
+            await hub.finishAll()
+            return
+        }
         await hub.send(.greeting) { P("Hi") }
         await hub.finishAll()
     }
@@ -159,7 +165,7 @@ private func routes(
 #if Vapor5 && canImport(NIOHTTPServer)
 
 /// Runs `test` with an app that has the test routes, and a function that sends a GET.
-private func withRoutes(
+func withRoutes(
     liveHub: LiveHub = LiveHub(heartbeat: nil),
     liveScope: @escaping @Sendable (Request) async throws -> String? = { _ in nil },
     guarded: [any ServerAction] = [],
@@ -194,7 +200,7 @@ private func withRoutes(
 #else
 
 /// Runs `test` with an app that has the test routes, and a function that sends a GET.
-private func withRoutes(
+func withRoutes(
     liveHub: LiveHub = LiveHub(heartbeat: nil),
     liveScope: @escaping @Sendable (Request) async throws -> String? = { _ in nil },
     guarded: [any ServerAction] = [],
@@ -274,7 +280,11 @@ private func withRoutes(
     @Test func scopedLiveUpdatesReachOnlyTheirScope() async throws {
         let liveHub = LiveHub(heartbeat: nil)
         let sender = Task {
-            guard await waitForClients(liveHub, count: 3) else { return }
+            guard await waitForClients(liveHub, count: 3) else {
+                // Teardown only: end the streams so the awaited bodies finish; no update is sent.
+                await liveHub.finishAll()
+                return
+            }
             await liveHub.send(.greeting, to: "ada") { P("Ada") }
             await liveHub.send(.greeting) { P("Public") }
             await liveHub.finishAll()

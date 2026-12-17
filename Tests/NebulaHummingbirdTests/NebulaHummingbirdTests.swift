@@ -28,9 +28,10 @@ private let connectPollInterval: Duration = .milliseconds(10)
 private let connectPollLimit = 500
 
 /// Waits until `count` clients are connected to `hub`, and reports whether they
-/// registered within the budget. A timeout fails here with a readable expectation,
-/// so it surfaces as itself instead of a body mismatch or a hang; callers must not
-/// send or finish the hub when this returns `false`.
+/// registered within the budget. On timeout the readiness expectation is recorded
+/// at the caller's site; the caller must then tear down with `finishAll()` and send
+/// no update, so the awaited response bodies end and the test fails readably
+/// instead of hanging.
 private func waitForClients(
     _ hub: LiveHub,
     count: Int,
@@ -53,7 +54,11 @@ private func waitForClients(
 /// Sends one update once a client is connected to `hub`, then closes every connection.
 private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
     Task {
-        guard await waitForClients(hub, count: 1) else { return }
+        guard await waitForClients(hub, count: 1) else {
+            // Teardown only: end the streams so the awaited bodies finish; no update is sent.
+            await hub.finishAll()
+            return
+        }
         await hub.send(.greeting) { P("Hi") }
         await hub.finishAll()
     }
@@ -167,7 +172,11 @@ private enum NameForm {
     @Test func scopedLiveUpdatesReachOnlyTheirScope() async throws {
         let liveHub = LiveHub(heartbeat: nil)
         let sender = Task {
-            guard await waitForClients(liveHub, count: 3) else { return }
+            guard await waitForClients(liveHub, count: 3) else {
+                // Teardown only: end the streams so the awaited bodies finish; no update is sent.
+                await liveHub.finishAll()
+                return
+            }
             await liveHub.send(.greeting, to: "ada") { P("Ada") }
             await liveHub.send(.greeting) { P("Public") }
             await liveHub.finishAll()

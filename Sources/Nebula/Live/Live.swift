@@ -164,6 +164,11 @@ public actor LiveHub {
     private var clients: [Int: Client] = [:]
     /// The client IDs grouped by scope, so a send visits only its recipients
     /// instead of scanning every connection.
+    ///
+    /// Invariant: this index and `clients` move in lockstep — connect inserts into
+    /// both, disconnect prunes both, finishAll clears both. `send` reads
+    /// `clients[id]` for every indexed id and expects it never to be nil; a desync
+    /// would silently drop scoped updates.
     private var idsByScope: [String?: Set<Int>] = [:]
     private var nextID = 0
     private var heartbeatTask: Task<Void, Never>?
@@ -246,9 +251,11 @@ public actor LiveHub {
 
     private func disconnect(_ id: Int) {
         if let client = clients.removeValue(forKey: id) {
-            idsByScope[client.scope]?.remove(id)
-            if idsByScope[client.scope]?.isEmpty == true {
-                idsByScope[client.scope] = nil
+            // Scope keys are per-user host values: prune the bucket when its last client
+            // leaves, or the index would keep an empty set for every scope that ever connected.
+            if var ids = idsByScope[client.scope] {
+                ids.remove(id)
+                idsByScope[client.scope] = ids.isEmpty ? nil : ids
             }
         }
         if clients.isEmpty {
