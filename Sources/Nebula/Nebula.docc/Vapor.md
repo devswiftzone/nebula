@@ -96,7 +96,7 @@ The connections are closed when the app shuts down.
 turn on the package's `Vapor5` trait; the API stays the same:
 
 ```swift
-.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.5.0", traits: ["Vapor5"]),
+.package(url: "https://github.com/devswiftzone/nebula.git", from: "0.6.0", traits: ["Vapor5"]),
 ```
 
 If Vapor 5 is resolved but the trait is off, NebulaVapor stops the build with

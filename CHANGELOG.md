@@ -6,6 +6,28 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
+### Changed
+
+- `ActionError.forbidden` becomes `forbidden(action:cause:)`: `nil` for a
+  deliberate policy denial, the thrown error's description when `authorize`
+  fails, so an operator can tell a working policy from a backend outage. A
+  `switch` or pattern over the old case shape needs the new one. The HTTP
+  response is unchanged — 403 with no effects — and the cause never reaches the
+  client; it is human-facing diagnostic text, not a machine-readable code.
+- Vapor and Hummingbird log a thrown `authorize` cause at warning level before
+  answering 403; a deliberate policy denial stays silent.
+- The server-actions guide's security examples send per-user data to the
+  owner's scope, check ownership in the action on the framework-converted
+  input using the same store that performs the mutation, and show the same
+  ownership check in both frameworks.
+
+### Added
+
+- Tests pinning the cause's carriage, its absence from the 403 response, and
+  the warning-level boundary logging.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added
