@@ -6,6 +6,32 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
+### Added
+
+- Scopes for live updates: `LiveHub.connect(scope:)` and `send(_:to:)`. A send
+  with a scope reaches only that scope's connections; a send without one reaches
+  only public connections, never scoped ones. `serveLive(_:at:scope:)` derives
+  the scope from the request in Vapor and Hummingbird; a throwing closure
+  refuses the connection. The default, all-public behavior is unchanged.
+- `authorize:` on `Action`, a closure checked after the `HX-Request` gate and
+  before the input converts: `false` or a thrown error answers 403 and nothing
+  changes, in both integrations. Actions without one behave as before.
+- Security sections in the live-updates and server-actions guides: the
+  broadcast default and how scopes close it, scope semantics (nil means public;
+  a scoped send to nobody is a silent no-op), session-derived examples for both
+  frameworks, and the authorization gate order.
+- Tests pinning scope isolation, refusal statuses, and authorization boundaries
+  in the core and both integrations.
+
+### Changed
+
+- `ActionError` gained a `forbidden(action:)` case. A `switch` over `ActionError`
+  that was exhaustive needs a new branch (or `@unknown default`).
+- `LiveHub` delivers scoped sends through a scope index instead of scanning
+  every connection; heartbeats still reach every connection.
+
 ## [0.4.5] - 2026-12-17
 
 ### Added
