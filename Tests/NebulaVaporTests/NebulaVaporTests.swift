@@ -144,7 +144,11 @@ private func routes(
     app.post("form") { request in
         let validation = FormValidation(try await request.formValues(), fields: [NameForm.name])
         guard validation.isValid else {
+            #if Vapor5 && canImport(NIOHTTPServer)
+            return HTMLResponse(status: .unprocessableContent) { TextField(NameForm.name, validation) }
+            #else
             return HTMLResponse(status: .unprocessableEntity) { TextField(NameForm.name, validation) }
+            #endif
         }
         return HTMLResponse { P("Hello, \(validation.value(for: NameForm.name) ?? "")") }
     }
@@ -187,7 +191,9 @@ func withRoutes(
                     } else {
                         response = try await client.get(URI(path: path), headers: fields)
                     }
-                    let text = try await response.body.requireString()
+                    // A 204 or an empty body is valid (count 0); requireString() would throw
+                    // Abort.422 on it. A stream (SSE) still needs collecting.
+                    let text = response.body.count == 0 ? "" : try await response.body.requireString()
                     return TestResponse(status: UInt(response.status.code), body: text) { name in
                         HTTPField.Name(name).flatMap { response.headers[$0] }
                     }

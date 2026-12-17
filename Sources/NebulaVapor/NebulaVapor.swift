@@ -7,6 +7,7 @@
 // then still build the Vapor 4 code while Vapor 4 is the resolved version.
 
 import HTTPTypes
+import Logging
 @_exported import Nebula
 import NebulaAssets
 import Vapor
@@ -409,7 +410,13 @@ extension RoutesBuilder {
                 // A thrown authorize error is a fault the operator must see; a policy
                 // denial (cause nil) is normal operation and stays silent.
                 if let cause {
+                    #if Vapor5 && canImport(NIOHTTPServer)
+                    // Vapor 5 has no per-request logger; the server binds a request-scoped
+                    // task-local logger around the responder chain.
+                    Logger.current.warning("Server action \(action) refused: authorize threw \(cause)")
+                    #else
                     request.logger.warning("Server action \(action) refused: authorize threw \(cause)")
+                    #endif
                 }
                 throw Abort(.forbidden)
             } catch is ActionError {

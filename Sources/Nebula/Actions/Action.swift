@@ -58,7 +58,7 @@ public struct ActionContext: Sendable {
 ///
 /// Most actions change state and send the new HTML to every page through a
 /// ``LiveHub``, and answer with ``none``. An action made with
-/// ``Action/init(responding:_:)`` can also answer with HTML, for example a form
+/// ``Action/init(responding:_:authorize:)`` can also answer with HTML, for example a form
 /// with its errors, for the element's target.
 public struct ActionResult: Sendable {
     /// The response's status code.

@@ -55,7 +55,7 @@ Button("Delete")
 
 ## Answer with HTML
 
-An action made with ``Action/init(responding:_:)`` returns an ``ActionResult``,
+An action made with ``Action/init(responding:_:authorize:)`` returns an ``ActionResult``,
 such as HTML for the element's target:
 
 ```swift

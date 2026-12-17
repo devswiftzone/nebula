@@ -42,7 +42,7 @@ public struct LiveChannel: Hashable, Sendable, ExpressibleByStringLiteral, Custo
 ///
 /// The page needs ``NebulaScripts`` (or ``HTMXScript`` and ``HTMXSSEScript``), and
 /// one ancestor with ``AttributedHTML/live(at:)``. The content is replaced by what
-/// the server sends with ``LiveHub/send(_:content:)``.
+/// the server sends with ``LiveHub/send(_:to:_:)``.
 public struct Live<Content: HTML>: HTML {
     /// The channel whose updates replace the content.
     public var channel: LiveChannel
