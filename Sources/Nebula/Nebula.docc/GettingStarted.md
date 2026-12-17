@@ -9,7 +9,7 @@ that matches your server to your target:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.4"),
+    .package(url: "https://github.com/devswiftzone/nebula.git", from: "0.4.5"),
 ],
 targets: [
     .executableTarget(

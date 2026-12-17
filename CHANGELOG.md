@@ -6,6 +6,23 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-17
+
+### Added
+
+- `DatePicker` with `datePickerStyle(_:)` (`.date`, `.time` and `.dateTime`) and
+  `range(_:)`: picks a date or a time as text, running an action when it changes
+  or sitting in a form as a validated input, as Nebula's `TextField`.
+- `TextEditor` with `rows(_:)`: several lines of text as a `<textarea>` in a
+  form, with the rules, value and errors of its validation.
+- A rendering benchmark in `Benchmarks/`, a package of its own with no
+  dependencies beyond Nebula: it measures `render(into:)` against `render()`
+  and a naive String baseline on a small fragment, a 1000-row page and an
+  escape-heavy page, checking the three outputs are equal before measuring.
+  `Benchmarks/README.md` has the results and how to run it; CI builds it.
+- Tests pinning how validation errors render under the `.grouped` and
+  `.columns` form styles.
+
 ## [0.4.4] - 2026-12-16
 
 ### Added

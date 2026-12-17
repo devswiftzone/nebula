@@ -51,6 +51,32 @@ Form {
 }
 ```
 
+## Dates and long text
+
+``DatePicker`` picks a date, a time, or both, as text: `yyyy-mm-dd`, `hh:mm`,
+or `yyyy-mm-ddThh:mm`. With an action it runs it when the value changes; with
+a `name` it is a date input in a form, with the rules and validation of its
+field:
+
+```swift
+DatePicker("Reminder", selection: settings.reminder, action: setReminder)
+    .datePickerStyle(.dateTime)
+
+DatePicker("Born", name: "born", rules: [.required], validation: validation)
+    .range("1900-01-01"..."2026-12-31")
+```
+
+``TextEditor`` edits several lines of text, as a `<textarea>` in a form.
+`rows(_:)` sets how many lines it shows at once:
+
+```swift
+TextEditor("Bio", text: profile.bio, name: "bio", rules: [.maxLength(200)], validation: validation)
+    .rows(4)
+```
+
+Both take `disabled()` and `textFieldStyle(_:)`, and without a style of their
+own they follow the form style around them, such as `formStyle(.grouped)`.
+
 ## More controls
 
 - ``ProgressView`` shows how far a task has come, or, with no value, that one is
