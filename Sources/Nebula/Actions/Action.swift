@@ -94,7 +94,11 @@ public enum ActionError: Error, Equatable, Sendable {
     case invalidInput(action: String, value: String?)
     /// The action's `authorize` check refused the request, so the action did not
     /// run. The server integrations answer 403.
-    case forbidden(action: String)
+    ///
+    /// `cause` is `nil` for a deliberate policy denial (`authorize` returned
+    /// `false`), or the description of the error thrown inside `authorize`,
+    /// preserved for diagnostics. The HTTP response is 403 either way.
+    case forbidden(action: String, cause: String?)
 }
 
 /// A piece of server code that a page runs with an event, by name.
@@ -179,9 +183,10 @@ public struct Action<Input: ActionInput>: ServerAction {
         do {
             allowed = try await authorize(context)
         } catch {
-            throw ActionError.forbidden(action: name)
+            // Keep the thrown error's description for diagnostics; the answer is still 403.
+            throw ActionError.forbidden(action: name, cause: String(describing: error))
         }
-        guard allowed else { throw ActionError.forbidden(action: name) }
+        guard allowed else { throw ActionError.forbidden(action: name, cause: nil) }
         guard let input = Input(value ?? "") else {
             throw ActionError.invalidInput(action: name, value: value)
         }
@@ -276,7 +281,7 @@ public struct ActionRegistry: Sendable {
     /// there is no such action. The action's input is the form value `value`.
     ///
     /// An action whose `authorize` check refuses the request throws
-    /// ``ActionError/forbidden(action:)`` before its input converts or it runs.
+    /// ``ActionError/forbidden(action:cause:)`` before its input converts or it runs.
     public func run(_ name: String, context: ActionContext) async throws -> ActionResult? {
         guard let action = actions[name] else { return nil }
         return try await action.run(value: context.form["value"], context: context)

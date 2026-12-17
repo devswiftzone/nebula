@@ -31,7 +31,7 @@ private func probeContext(_ form: FormValues = [:], request: (any Sendable)? = n
                 }
             )
         ])
-        await #expect(throws: ActionError.forbidden(action: "toggle")) {
+        await #expect(throws: ActionError.forbidden(action: "toggle", cause: String(describing: ProbeAuthError()))) {
             try await registry.run("toggle", context: probeContext(["value": "3"], request: 42))
         }
         #expect(await log.entries.isEmpty)
@@ -54,10 +54,10 @@ private func probeContext(_ form: FormValues = [:], request: (any Sendable)? = n
             ),
         ])
         // authorize runs before the input converts: a bad value is still forbidden, not invalid input.
-        await #expect(throws: ActionError.forbidden(action: "denied")) {
+        await #expect(throws: ActionError.forbidden(action: "denied", cause: nil)) {
             try await registry.run("denied", context: probeContext(["value": "x"]))
         }
-        await #expect(throws: ActionError.forbidden(action: "throwing")) {
+        await #expect(throws: ActionError.forbidden(action: "throwing", cause: String(describing: ProbeAuthError()))) {
             try await registry.run("throwing", context: probeContext(["value": "x"]))
         }
         #expect(await log.entries.isEmpty)

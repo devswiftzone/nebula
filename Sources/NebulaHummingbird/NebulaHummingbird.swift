@@ -214,7 +214,8 @@ extension RouterMethods {
     ///
     /// After the `HX-Request` check and before the input converts or the action runs,
     /// the action's `authorize:` check runs; `false` or a thrown error answers 403 and
-    /// the action does not run.
+    /// the action does not run. A thrown error's description is preserved in
+    /// `ActionError.forbidden`'s `cause` for diagnostics; the response is 403 either way.
     @discardableResult
     public func serveActions(
         _ actions: any ServerAction...,
@@ -251,7 +252,7 @@ extension RouterMethods {
                     throw HTTPError(.notFound)
                 }
                 result = found
-            } catch ActionError.forbidden(action: _) {
+            } catch ActionError.forbidden(action: _, cause: _) {
                 throw HTTPError(.forbidden)
             } catch is ActionError {
                 throw HTTPError(.badRequest)

@@ -14,6 +14,11 @@ private func context(_ form: FormValues = [:]) -> ActionContext {
 /// An error an authorize check throws, to see the action refused.
 private struct AuthError: Error {}
 
+/// An authorize error with a payload, so its description carries more than a type name.
+private struct SessionExpired: Error {
+    let reason: String
+}
+
 @Suite struct ActionsTests {
     @Test func registryRunsActionsByName() async throws {
         let log = Log()
@@ -66,14 +71,14 @@ private struct AuthError: Error {}
             ),
             Action(responding: "preview", { _ in .html { P("preview") } }, authorize: { _ in false }),
         ])
-        await #expect(throws: ActionError.forbidden(action: "toggle")) {
+        await #expect(throws: ActionError.forbidden(action: "toggle", cause: nil)) {
             try await registry.run("toggle", context: context(["value": "3"]))
         }
         // The check runs before the input converts: a bad value is refused, not invalid input.
-        await #expect(throws: ActionError.forbidden(action: "toggle")) {
+        await #expect(throws: ActionError.forbidden(action: "toggle", cause: nil)) {
             try await registry.run("toggle", context: context(["value": "x"]))
         }
-        await #expect(throws: ActionError.forbidden(action: "preview")) {
+        await #expect(throws: ActionError.forbidden(action: "preview", cause: nil)) {
             try await registry.run("preview", context: context())
         }
         #expect(await log.entries.isEmpty)
@@ -89,10 +94,24 @@ private struct AuthError: Error {}
                 authorize: { _ in throw AuthError() }
             )
         ])
-        await #expect(throws: ActionError.forbidden(action: "toggle")) {
+        await #expect(throws: ActionError.forbidden(action: "toggle", cause: String(describing: AuthError()))) {
             try await registry.run("toggle", context: context(["value": "3"]))
         }
         #expect(await log.entries.isEmpty)
+    }
+
+    @Test func forbiddenCauseSeparatesPolicyDenialFromThrownError() async {
+        let failure = SessionExpired(reason: "session expired")
+        let denied = Action("denied", perform: { _ in }, authorize: { _ in false })
+        let throwing = Action("throwing", perform: { _ in }, authorize: { _ in throw failure })
+        // A deliberate policy denial carries no cause.
+        await #expect(throws: ActionError.forbidden(action: "denied", cause: nil)) {
+            try await denied.run(value: nil, context: context())
+        }
+        // A thrown authorize error is preserved as its description, for diagnostics.
+        await #expect(throws: ActionError.forbidden(action: "throwing", cause: String(describing: failure))) {
+            try await throwing.run(value: nil, context: context())
+        }
     }
 
     @Test func authorizeTrueRunsTheAction() async throws {
@@ -138,7 +157,7 @@ private struct AuthError: Error {}
         _ = try await registry.run("toggle", context: withRequest)
         #expect(await log.entries == ["toggle 3"])
         // The same values without the underlying request are refused.
-        await #expect(throws: ActionError.forbidden(action: "toggle")) {
+        await #expect(throws: ActionError.forbidden(action: "toggle", cause: nil)) {
             try await registry.run("toggle", context: context(["value": "3"]))
         }
         #expect(await log.entries == ["toggle 3"])

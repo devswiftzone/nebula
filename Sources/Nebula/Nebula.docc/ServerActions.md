@@ -81,35 +81,65 @@ A served action is a route like any other, and the same rules apply.
   ``ActionContext`` as the action, so it reads the signed-in user from the
   server's request. It runs at dispatch, after the `HX-Request` check below and
   before the input converts or the action runs. Return `false`, or throw, to
-  refuse: the request answers 403 and nothing changes. By default every request
-  is allowed.
+  refuse: the request answers 403 and nothing changes. The refusal is an
+  ``ActionError/forbidden(action:cause:)``: `cause` is `nil` for a deliberate
+  denial (`false`), or the thrown error's description, preserved for
+  diagnostics. The response is 403 either way. By default every request is
+  allowed.
+
+  Keep `authorize:` as the authentication or coarse gate, and check ownership
+  in the action, on the input the framework converted:
 
   ```swift
   // NebulaVapor
+  app.serveLive(scope: { req in try req.auth.get(User.self)?.id.description })
+
   let deleteTodo = Action("todo.delete", input: Int.self) { id, context in
-      let todos = await store.delete(id: id)
-      await LiveHub.shared.send(.todos) { TodoList(todos: todos) }
-  } authorize: { context in
       let user = try context.request.auth.require(User.self)
-      guard let id = context.form["value"].flatMap(Int.init) else { return false }
-      return try await Todo.find(id, on: context.request.db)?.$owner.id == user.id
+      guard try await Todo.find(id, on: context.request.db)?.$owner.id == user.id else {
+          throw Abort(.forbidden)
+      }
+      let todos = await store.delete(id: id)
+      // One user's data goes only to that user's scope, derived from the same
+      // source as serveLive's closure above — never broadcast it unscoped.
+      await LiveHub.shared.send(.todos, to: user.id.description) { TodoList(todos: todos) }
+  } authorize: { context in
+      context.request.auth.has(User.self)
   }
   ```
 
   In NebulaHummingbird, read the signed-in user from the router's request
-  context:
+  context, and make the same ownership check in the action:
 
   ```swift
   // NebulaHummingbird
+  router.serveLive(scope: { _, context in context.identity?.id.description })
+
   let deleteTodo = Action("todo.delete", input: Int.self) { id, context in
-      // …
+      guard let user = context.requestContext(as: AppRequestContext.self)?.identity else {
+          throw HTTPError(.unauthorized)
+      }
+      guard try await todos.owner(of: id) == user.id else { throw HTTPError(.forbidden) }
+      let remaining = await store.delete(id: id)
+      // The owner's scope, from the same identity serveLive's closure reads.
+      await LiveHub.shared.send(.todos, to: user.id.description) { TodoList(todos: remaining) }
   } authorize: { context in
       context.requestContext(as: AppRequestContext.self)?.identity != nil
   }
   ```
 
-  The input is not converted yet when `authorize:` runs; read the raw value
-  from `context.form["value"]`, or check ownership in the action itself.
+  The input is not converted yet when `authorize:` runs, so do not compute an
+  authorization decision from a second, independent parse of
+  `context.form["value"]`: it can disagree with the framework's conversion, and
+  a malformed value would answer 403 where it should answer 400. Check
+  ownership in the action, as above, where a malformed value still answers
+  400. If a check must read the raw value in `authorize:`, parse it with one
+  shared helper whose accept/reject decisions match the input's conversion, so
+  the two cannot drift.
+
+  A scoped send reaches only that user's connections; an unscoped send is a
+  public broadcast. Derive the scope you send to from the same source as the
+  `serveLive` closure, as in <doc:LiveUpdates>.
 - **Let only signed-in users in** by serving the actions in a group with your
   authentication middleware:
   `app.grouped(UserSessionAuthenticator(), User.guardMiddleware()).serveActions(actions)`.

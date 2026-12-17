@@ -38,6 +38,30 @@ private struct ProbeAuthError: Error {}
         }
     }
 
+    @Test func thrownAuthorizeErrorKeepsItsCauseAndStillAnswers403() async throws {
+        let counter = ProbeCounter()
+        let failure = ProbeAuthError()
+        let guarded: [any ServerAction] = [
+            Action(
+                "throwing",
+                input: Int.self,
+                perform: { _, _ in await counter.run() },
+                authorize: { _ in throw failure }
+            )
+        ]
+        // The dispatch guard preserves the authorize error's description in the cause.
+        await #expect(throws: ActionError.forbidden(action: "throwing", cause: String(describing: failure))) {
+            try await guarded[0].run(value: "5", context: ActionContext(form: [:], htmx: HXRequest { _ in nil }))
+        }
+        // Over HTTP the cause stays on the server: still 403, with no effects.
+        try await withRoutes(guarded: guarded) { get in
+            let htmx = ["Content-Type": "application/x-www-form-urlencoded", "HX-Request": "true"]
+            let refused = try await get.send("POST", "/guarded/throwing", htmx, "value=5")
+            #expect(refused.status == 403)
+            #expect(await counter.total == 0)
+        }
+    }
+
     @Test func deniedWithInvalidInputIsForbiddenNotInvalidInput() async throws {
         let counter = ProbeCounter()
         let guarded: [any ServerAction] = [
