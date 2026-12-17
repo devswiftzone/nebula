@@ -29,6 +29,8 @@ jobs:
         run: swift build --package-path Examples/VaporDemo
       - name: Build the Hummingbird demo
         run: swift build --package-path Examples/HummingbirdDemo
+      - name: Build the rendering benchmark
+        run: swift build --package-path Benchmarks
 
   macos:
     name: macOS

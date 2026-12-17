@@ -27,6 +27,7 @@ struct Counter: HTML {
 - **Type-safe HTML.** Elements only get the attributes they support; text and
   attribute values are always escaped.
 - **Fast.** Pages render straight to UTF-8 bytes, with no `String` in between.
+  The [rendering benchmark](Benchmarks/README.md) measures it.
 - **htmx and Alpine.js as Swift.** `hx-*` and `x-*` attributes are modifiers
   with typed values, and htmx request and response headers are typed too.
 - **Forms and validation.** Rules declared once are checked by the browser and

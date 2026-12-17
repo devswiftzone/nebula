@@ -6,6 +6,8 @@
 # kept, so this repository always builds against Vapor 4 unless asked otherwise.
 Examples/*/Package.resolved
 Examples/*/.build/
+Benchmarks/Package.resolved
+Benchmarks/.build/
 
 # Xcode
 xcuserdata/
