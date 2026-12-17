@@ -85,10 +85,25 @@ public enum DemoActions {
         await sendSettings(await DemoState.settings.update { $0.theme = theme })
     }
 
+    public static let setReminder = Action("settings.reminder", input: String.self) { reminder, _ in
+        await sendSettings(await DemoState.settings.update { $0.reminder = reminder })
+    }
+
+    /// Checks the note form, and answers with it: with its errors and status 422,
+    /// or with a saved message.
+    public static let saveNote = Action(responding: "note.save") { context in
+        let field = FormField("note", label: "Note", kind: .textArea, rules: NoteForm.rules)
+        let validation = FormValidation(context.form, fields: [field])
+        guard validation.isValid else {
+            return .html(status: 422) { NoteForm(validation: validation) }
+        }
+        return .html { NoteForm(validation: validation, isSaved: true) }
+    }
+
     /// Every action, for `serveActions`.
     public static let all: [any ServerAction] = [
         increment, toggleTodo, deleteTodo, searchTodos, clearDone, pickSwatch, saveProfile,
-        setNotifications, setVolume, setFontSize, setTheme,
+        setNotifications, setVolume, setFontSize, setTheme, setReminder, saveNote,
     ]
 
     private static func sendSettings(_ settings: Settings) async {

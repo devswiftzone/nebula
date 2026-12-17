@@ -11,6 +11,7 @@ public struct Settings: Sendable, Equatable {
     public var volume = 40.0
     public var fontSize = 16
     public var theme = "light"
+    public var reminder = ""
 
     public init() {}
 
@@ -53,6 +54,9 @@ public struct SettingsCard: HTML {
             Stepper("Text size", value: settings.fontSize, in: 12...24, step: 2, action: DemoActions.setFontSize)
             Picker("Theme", selection: settings.theme, options: Settings.themes, action: DemoActions.setTheme)
                 .pickerStyle(.segmented)
+            DatePicker("Reminder", selection: settings.reminder, action: DemoActions.setReminder)
+                .datePickerStyle(.dateTime)
+                .textFieldStyle(.roundedBorder)
             P(settings.notifications ? "The quick brown fox jumps over the lazy dog." : "Notifications are off.")
                 .font(.system(size: Double(settings.fontSize)))
                 .padding(12)
@@ -87,8 +91,34 @@ struct SettingsPanel: HTML {
                 SettingsCard(settings: settings)
             }
             .frame(maxWidth: .infinity)
+            NoteForm()
         }
         .card()
         .tint(.brand)
+    }
+}
+
+/// A small form with a ``TextEditor``. Sending it runs ``DemoActions/saveNote``,
+/// which answers with the form: with its errors (status 422), or with a saved message.
+struct NoteForm: HTML {
+    /// The rules of the note, checked in the browser and again on the server.
+    static let rules: [FieldRule] = [.required(message: "Write a note."), .maxLength(140)]
+
+    var validation: FormValidation = .empty
+    var isSaved = false
+
+    var body: some HTML {
+        Form {
+            VStack(alignment: .leading, spacing: 12) {
+                TextEditor("Note", name: "note", rules: Self.rules, validation: validation)
+                    .rows(3)
+                    .textFieldStyle(.roundedBorder)
+                if isSaved {
+                    P("Saved.").role("status").foregroundStyle(.green)
+                }
+                Button("Save note").type("submit").buttonStyle(.borderedProminent)
+            }
+        }
+        .onSubmit(DemoActions.saveNote, target: .this)
     }
 }
