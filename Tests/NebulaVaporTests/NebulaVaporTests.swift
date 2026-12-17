@@ -13,9 +13,9 @@ private struct TestResponse {
 
 /// Sends requests to the test app: `get(path, headers)` for a GET, `get.post(path, form:)`
 /// for a URL-encoded POST.
-private struct TestClient {
+private struct TestClient: Sendable {
     let send:
-        (_ method: String, _ path: String, _ headers: [String: String], _ body: String?) async throws ->
+        @Sendable (_ method: String, _ path: String, _ headers: [String: String], _ body: String?) async throws ->
             TestResponse
 
     func callAsFunction(_ path: String, _ headers: [String: String]) async throws -> TestResponse {
@@ -61,6 +61,18 @@ extension LiveChannel {
     fileprivate static let greeting: LiveChannel = "greeting"
 }
 
+/// A scope-deriving closure that fails, to see the connection refused.
+private struct ScopeError: Error {}
+
+/// Derives a live scope from the X-Scope header, the same for Vapor 4 and Vapor 5.
+private func scopeFromHeader(_ request: Request) -> String? {
+    #if Vapor5 && canImport(NIOHTTPServer)
+    request.headers[HTTPField.Name("X-Scope")!]
+    #else
+    request.headers.first(name: "X-Scope")
+    #endif
+}
+
 /// Sends one update once a client is connected to `hub`, then closes every connection.
 private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
     Task {
@@ -74,9 +86,13 @@ private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
     }
 }
 
-private func routes(_ app: Application, liveHub: LiveHub) {
+private func routes(
+    _ app: Application,
+    liveHub: LiveHub,
+    liveScope: @escaping @Sendable (Request) async throws -> String? = { _ in nil }
+) {
     app.serveNebulaScripts()
-    app.serveLive(liveHub)
+    app.serveLive(liveHub, scope: liveScope)
     app.serveActions(actions)
     app.serveActions(actions, at: "/open", requiresHTMXHeader: false)
     app.post("form") { request in
@@ -105,9 +121,10 @@ private func routes(_ app: Application, liveHub: LiveHub) {
 /// Runs `test` with an app that has the test routes, and a function that sends a GET.
 private func withRoutes(
     liveHub: LiveHub = LiveHub(heartbeat: nil),
+    liveScope: @escaping @Sendable (Request) async throws -> String? = { _ in nil },
     _ test: (_ get: TestClient) async throws -> Void
 ) async throws {
-    try await withApp(configure: { routes($0, liveHub: liveHub) }) { app in
+    try await withApp(configure: { routes($0, liveHub: liveHub, liveScope: liveScope) }) { app in
         try await app.testing { client in
             try await test(
                 TestClient { method, path, headers, body in
@@ -138,10 +155,11 @@ private func withRoutes(
 /// Runs `test` with an app that has the test routes, and a function that sends a GET.
 private func withRoutes(
     liveHub: LiveHub = LiveHub(heartbeat: nil),
+    liveScope: @escaping @Sendable (Request) async throws -> String? = { _ in nil },
     _ test: (_ get: TestClient) async throws -> Void
 ) async throws {
     let app = try await Application.make(.testing)
-    routes(app, liveHub: liveHub)
+    routes(app, liveHub: liveHub, liveScope: liveScope)
     do {
         try await test(
             TestClient { method, path, headers, body in
@@ -209,6 +227,41 @@ private func withRoutes(
             #expect(response.body == ": connected\n\nevent: greeting\ndata: <p>Hi</p>\n\n")
         }
         await sender.value
+    }
+
+    @Test func scopedLiveUpdatesReachOnlyTheirScope() async throws {
+        let liveHub = LiveHub(heartbeat: nil)
+        let sender = Task {
+            var attempts = 0
+            while await liveHub.clientCount < 3, attempts < 500 {
+                try? await Task.sleep(for: .milliseconds(10))
+                attempts += 1
+            }
+            await liveHub.send(.greeting, to: "ada") { P("Ada") }
+            await liveHub.send(.greeting) { P("Public") }
+            await liveHub.finishAll()
+        }
+        try await withRoutes(liveHub: liveHub, liveScope: scopeFromHeader) { get in
+            async let ada = get("/_nebula/live", ["X-Scope": "ada"])
+            async let bob = get("/_nebula/live", ["X-Scope": "bob"])
+            async let publicClient = get("/_nebula/live", [:])
+            let (adaResponse, bobResponse, publicResponse) = try await (ada, bob, publicClient)
+            #expect(adaResponse.body == ": connected\n\nevent: greeting\ndata: <p>Ada</p>\n\n")
+            // Another scope receives neither the scoped nor the unscoped send.
+            #expect(bobResponse.body == ": connected\n\n")
+            #expect(publicResponse.body == ": connected\n\nevent: greeting\ndata: <p>Public</p>\n\n")
+        }
+        await sender.value
+    }
+
+    @Test func throwingScopeRefusesTheLiveConnection() async throws {
+        let liveHub = LiveHub(heartbeat: nil)
+        try await withRoutes(liveHub: liveHub, liveScope: { _ in throw ScopeError() }) { get in
+            let response = try await get("/_nebula/live", [:])
+            #expect(response.status == 500)
+            #expect(response.header("Content-Type") != "text/event-stream")
+        }
+        #expect(await liveHub.clientCount == 0)
     }
 
     @Test func readsAndValidatesForms() async throws {

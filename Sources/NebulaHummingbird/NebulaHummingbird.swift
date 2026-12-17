@@ -140,10 +140,27 @@ extension RouterMethods {
     ///
     /// The connections are closed when the app shuts down gracefully, so shutdown
     /// does not wait for them.
+    ///
+    /// `scope` derives each connection's scope from the request and context, so
+    /// one user's updates never reach another. Return the signed-in user's ID, or
+    /// `nil` for a public connection:
+    ///
+    /// ```swift
+    /// router.serveLive(scope: { _, context in context.identity?.userID })
+    /// ```
+    ///
+    /// A scoped send reaches only connections of that scope; an unscoped send
+    /// reaches only public connections, never scoped ones. If `scope` throws, the
+    /// connection is refused: an `HTTPError` keeps its status, any other error
+    /// answers 500.
     @discardableResult
-    public func serveLive(_ hub: LiveHub = .shared, at path: String = LiveHub.defaultPath) -> Self {
-        get(RouterPath(path)) { _, _ -> Response in
-            let stream = await hub.connect()
+    public func serveLive(
+        _ hub: LiveHub = .shared,
+        at path: String = LiveHub.defaultPath,
+        scope: @escaping @Sendable (Request, Context) async throws -> String? = { _, _ in nil }
+    ) -> Self {
+        get(RouterPath(path)) { request, context -> Response in
+            let stream = await hub.connect(scope: try await scope(request, context))
             return Response(
                 status: .ok,
                 headers: [

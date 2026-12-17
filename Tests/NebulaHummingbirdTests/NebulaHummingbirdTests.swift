@@ -16,6 +16,9 @@ extension LiveChannel {
     fileprivate static let greeting: LiveChannel = "greeting"
 }
 
+/// A scope-deriving closure that fails, to see the connection refused.
+private struct ScopeError: Error {}
+
 /// Sends one update once a client is connected to `hub`, then closes every connection.
 private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
     Task {
@@ -53,10 +56,13 @@ private enum NameForm {
 }
 
 @Suite struct NebulaHummingbirdTests {
-    private func makeApp(liveHub: LiveHub = LiveHub(heartbeat: nil)) -> some ApplicationProtocol {
+    private func makeApp(
+        liveHub: LiveHub = LiveHub(heartbeat: nil),
+        liveScope: @escaping @Sendable (Request, BasicRequestContext) async throws -> String? = { _, _ in nil }
+    ) -> some ApplicationProtocol {
         let router = Router()
         router.serveNebulaScripts()
-        router.serveLive(liveHub)
+        router.serveLive(liveHub, scope: liveScope)
         router.serveActions(actions)
         router.serveActions(actions, at: "/open", requiresHTMXHeader: false)
         router.get("/") { _, _ in
@@ -125,6 +131,44 @@ private enum NameForm {
             }
         }
         await sender.value
+    }
+
+    @Test func scopedLiveUpdatesReachOnlyTheirScope() async throws {
+        let liveHub = LiveHub(heartbeat: nil)
+        let sender = Task {
+            var attempts = 0
+            while await liveHub.clientCount < 3, attempts < 500 {
+                try? await Task.sleep(for: .milliseconds(10))
+                attempts += 1
+            }
+            await liveHub.send(.greeting, to: "ada") { P("Ada") }
+            await liveHub.send(.greeting) { P("Public") }
+            await liveHub.finishAll()
+        }
+        let scopeHeader = HTTPField.Name("X-Scope")!
+        let app = makeApp(liveHub: liveHub, liveScope: { request, _ in request.headers[scopeHeader] })
+        try await app.test(.router) { client in
+            async let ada = client.execute(uri: "/_nebula/live", method: .get, headers: [scopeHeader: "ada"])
+            async let bob = client.execute(uri: "/_nebula/live", method: .get, headers: [scopeHeader: "bob"])
+            async let publicClient = client.execute(uri: "/_nebula/live", method: .get)
+            let (adaResponse, bobResponse, publicResponse) = try await (ada, bob, publicClient)
+            #expect(String(buffer: adaResponse.body) == ": connected\n\nevent: greeting\ndata: <p>Ada</p>\n\n")
+            // Another scope receives neither the scoped nor the unscoped send.
+            #expect(String(buffer: bobResponse.body) == ": connected\n\n")
+            #expect(String(buffer: publicResponse.body) == ": connected\n\nevent: greeting\ndata: <p>Public</p>\n\n")
+        }
+        await sender.value
+    }
+
+    @Test func throwingScopeRefusesTheLiveConnection() async throws {
+        let liveHub = LiveHub(heartbeat: nil)
+        let app = makeApp(liveHub: liveHub, liveScope: { _, _ in throw ScopeError() })
+        try await app.test(.router) { client in
+            let response = try await client.execute(uri: "/_nebula/live", method: .get)
+            #expect(response.status == .internalServerError)
+            #expect(response.headers[.contentType] != "text/event-stream")
+        }
+        #expect(await liveHub.clientCount == 0)
     }
 
     @Test func readsAndValidatesForms() async throws {

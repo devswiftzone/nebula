@@ -155,7 +155,13 @@ public actor LiveHub {
     /// How often an idle connection gets a ``LiveEvent/heartbeat``, or `nil` for never.
     public nonisolated let heartbeat: Duration?
 
-    private var clients: [Int: AsyncStream<[UInt8]>.Continuation] = [:]
+    /// One connected client: its scope, and where its updates are written.
+    private struct Client {
+        let scope: String?
+        let continuation: AsyncStream<[UInt8]>.Continuation
+    }
+
+    private var clients: [Int: Client] = [:]
     private var nextID = 0
     private var heartbeatTask: Task<Void, Never>?
 
@@ -168,11 +174,15 @@ public actor LiveHub {
     /// The number of connected clients.
     public var clientCount: Int { clients.count }
 
-    /// Connects a client. The server writes every element of the stream to the
-    /// client's response; the client is removed when the stream ends.
+    /// Connects a client in `scope`. The server writes every element of the stream
+    /// to the client's response; the client is removed when the stream ends.
+    ///
+    /// A scoped client receives only sends to its own scope; the default `nil`
+    /// connects a public client, which receives only unscoped sends. Derive the
+    /// scope from the signed-in user, so one user's updates never reach another.
     ///
     /// You only call it when you integrate a server that Nebula does not support.
-    public func connect() -> AsyncStream<[UInt8]> {
+    public func connect(scope: String? = nil) -> AsyncStream<[UInt8]> {
         // A client that cannot keep up loses its oldest updates, not the server's memory.
         let (stream, continuation) = AsyncStream.makeStream(
             of: [UInt8].self,
@@ -180,7 +190,7 @@ public actor LiveHub {
         )
         let id = nextID
         nextID += 1
-        clients[id] = continuation
+        clients[id] = Client(scope: scope, continuation: continuation)
         continuation.onTermination = { [weak self] _ in
             Task { await self?.disconnect(id) }
         }
@@ -189,23 +199,32 @@ public actor LiveHub {
         return stream
     }
 
-    /// Sends `content` to every client, as an update on `channel`.
-    public nonisolated func send(_ channel: LiveChannel, _ content: some HTML) async {
-        await send(LiveEvent(channel, content))
+    /// Sends `content` as an update on `channel`, to the clients in `scope`.
+    ///
+    /// The default `nil` sends only to public clients, never to scoped ones.
+    public nonisolated func send(_ channel: LiveChannel, to scope: String? = nil, _ content: some HTML) async {
+        await send(LiveEvent(channel, content), to: scope)
     }
 
-    /// Sends the HTML the builder gives to every client, as an update on `channel`.
+    /// Sends the HTML the builder gives as an update on `channel`, to the clients
+    /// in `scope`.
+    ///
+    /// The default `nil` sends only to public clients, never to scoped ones.
     public nonisolated func send<Content: HTML>(
         _ channel: LiveChannel,
+        to scope: String? = nil,
         @HTMLBuilder content: () -> Content
     ) async {
-        await send(LiveEvent(channel, content()))
+        await send(LiveEvent(channel, content()), to: scope)
     }
 
-    /// Sends an event to every client.
-    public func send(_ event: LiveEvent) {
-        for client in clients.values {
-            client.yield(event.bytes)
+    /// Sends an event to the clients whose scope equals `scope`.
+    ///
+    /// A scoped send reaches only connections of that scope; the default `nil`
+    /// reaches only public (unscoped) connections, never scoped ones.
+    public func send(_ event: LiveEvent, to scope: String? = nil) {
+        for client in clients.values where client.scope == scope {
+            client.continuation.yield(event.bytes)
         }
     }
 
@@ -216,7 +235,7 @@ public actor LiveHub {
         clients.removeAll()
         stopHeartbeat()
         for client in finishing {
-            client.finish()
+            client.continuation.finish()
         }
     }
 
@@ -233,8 +252,15 @@ public actor LiveHub {
             while !Task.isCancelled {
                 try? await Task.sleep(for: heartbeat)
                 guard !Task.isCancelled, let self else { return }
-                await self.send(.heartbeat)
+                await self.sendToEveryClient(.heartbeat)
             }
+        }
+    }
+
+    /// Keeps every connection open, public or scoped: a heartbeat is not an update.
+    private func sendToEveryClient(_ event: LiveEvent) {
+        for client in clients.values {
+            client.continuation.yield(event.bytes)
         }
     }
 

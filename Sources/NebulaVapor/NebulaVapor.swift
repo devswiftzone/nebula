@@ -1,6 +1,6 @@
 // NebulaVapor builds against Vapor 4 by default, and against Vapor 5 when the
 // package's `Vapor5` trait is on. Both share this public API:
-// `HTMLResponse`, `HTMLPage`, `request.htmx`, `serveNebulaScripts(at:)` and `serveLive(_:at:)`.
+// `HTMLResponse`, `HTMLPage`, `request.htmx`, `serveNebulaScripts(at:)` and `serveLive(_:at:scope:)`.
 //
 // The Vapor 5 code also needs NIOHTTPServer, which Vapor 5 always depends on and
 // Vapor 4 never does. Tools that turn every trait on, such as the DocC plugin,
@@ -292,12 +292,29 @@ extension Application {
     /// ```
     ///
     /// The connections are closed when the app shuts down.
-    public func serveLive(_ hub: LiveHub = .shared, at path: String = LiveHub.defaultPath) {
+    ///
+    /// `scope` derives each connection's scope from the request, so one user's
+    /// updates never reach another. Return the signed-in user's ID, or `nil` for
+    /// a public connection:
+    ///
+    /// ```swift
+    /// app.serveLive(scope: { req in req.session.data["userID"] })
+    /// ```
+    ///
+    /// A scoped send reaches only connections of that scope; an unscoped send
+    /// reaches only public connections, never scoped ones. If `scope` throws, the
+    /// connection is refused: an `Abort` keeps its status, any other error
+    /// answers 500.
+    public func serveLive(
+        _ hub: LiveHub = .shared,
+        at path: String = LiveHub.defaultPath,
+        scope: @escaping @Sendable (Request) async throws -> String? = { _ in nil }
+    ) {
         finishLiveOnShutdown(hub)
         // The element type is inferred, as Vapor 5 does not re-export `PathComponent`.
         let group = grouped(path.split(separator: "/").map { .init(stringLiteral: String($0)) })
-        group.get { _ -> Response in
-            liveResponse(await hub.connect())
+        group.get { request -> Response in
+            liveResponse(await hub.connect(scope: try await scope(request)))
         }
     }
 }

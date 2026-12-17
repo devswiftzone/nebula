@@ -11,6 +11,15 @@ private func next(_ iterator: inout AsyncStream<[UInt8]>.Iterator) async -> Stri
     await iterator.next().map { String(decoding: $0, as: UTF8.self) }
 }
 
+/// Reads every chunk of a live stream until it ends.
+private func drain(_ iterator: inout AsyncStream<[UInt8]>.Iterator) async -> [String] {
+    var chunks: [String] = []
+    while let chunk = await next(&iterator) {
+        chunks.append(chunk)
+    }
+    return chunks
+}
+
 @Suite struct LiveTests {
     @Test func rendersRegionsAndConnection() {
         let page = Main {
@@ -55,6 +64,54 @@ private func next(_ iterator: inout AsyncStream<[UInt8]>.Iterator) async -> Stri
         await hub.finishAll()
         #expect(await next(&first) == nil)
         #expect(await hub.clientCount == 0)
+    }
+
+    @Test func scopedSendReachesOnlyMatchingScope() async {
+        let hub = LiveHub(heartbeat: nil)
+        var ada = await hub.connect(scope: "ada").makeAsyncIterator()
+        var bob = await hub.connect(scope: "bob").makeAsyncIterator()
+        var publicClient = await hub.connect().makeAsyncIterator()
+
+        await hub.send(.counter, to: "ada") { Span("A") }
+        await hub.finishAll()
+
+        #expect(await drain(&ada) == [": connected\n\n", "event: counter\ndata: <span>A</span>\n\n"])
+        // Neither another scope nor a public client receives a scoped send.
+        #expect(await drain(&bob) == [": connected\n\n"])
+        #expect(await drain(&publicClient) == [": connected\n\n"])
+    }
+
+    @Test func unscopedSendNeverReachesScopedClients() async {
+        let hub = LiveHub(heartbeat: nil)
+        var scoped = await hub.connect(scope: "ada").makeAsyncIterator()
+        var publicClient = await hub.connect().makeAsyncIterator()
+
+        await hub.send(.counter) { Span("P") }
+        await hub.finishAll()
+
+        #expect(await drain(&scoped) == [": connected\n\n"])
+        #expect(await drain(&publicClient) == [": connected\n\n", "event: counter\ndata: <span>P</span>\n\n"])
+    }
+
+    @Test func scopesAreIsolated() async {
+        let hub = LiveHub(heartbeat: nil)
+        var ada = await hub.connect(scope: "ada").makeAsyncIterator()
+        var bob = await hub.connect(scope: "bob").makeAsyncIterator()
+
+        await hub.send(.counter, to: "ada") { Span("A") }
+        await hub.send(.counter, to: "bob") { Span("B") }
+        await hub.finishAll()
+
+        #expect(await drain(&ada) == [": connected\n\n", "event: counter\ndata: <span>A</span>\n\n"])
+        #expect(await drain(&bob) == [": connected\n\n", "event: counter\ndata: <span>B</span>\n\n"])
+    }
+
+    @Test func heartbeatsReachScopedClients() async {
+        let hub = LiveHub(heartbeat: .milliseconds(10))
+        var client = await hub.connect(scope: "ada").makeAsyncIterator()
+        #expect(await next(&client) == ": connected\n\n")
+        #expect(await next(&client) == ": heartbeat\n\n")
+        await hub.finishAll()
     }
 
     @Test func hubSendsHeartbeats() async {

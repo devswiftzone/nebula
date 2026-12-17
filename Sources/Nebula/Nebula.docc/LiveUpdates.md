@@ -85,6 +85,42 @@ Idle connections get a heartbeat every 25 seconds, so proxies do not close them.
 NebulaVapor and NebulaHummingbird close the connections when the app shuts down,
 so shutdown does not wait for them.
 
+## Security
+
+By default every connection is public, and a send reaches every public client:
+anyone who can reach the live path receives the HTML you send. That is right for
+a shared counter, wrong for one user's data.
+
+Give each connection a scope, derived from the host framework's session, and
+send to that scope. A scoped send reaches only connections of that scope; an
+unscoped send reaches only public connections, never scoped ones.
+
+With Vapor, derive the scope from the session or the signed-in user:
+
+```swift
+app.serveLive(scope: { req in
+    req.session.data["userID"]  // nil for a signed-out visitor: a public connection
+})
+
+// Only that user's connections receive the update:
+await LiveHub.shared.send(.inbox, to: userID) { Inbox(messages) }
+```
+
+With Hummingbird, derive it from the context's identity:
+
+```swift
+router.serveLive(scope: { _, context in
+    context.identity?.userID  // your RequestContext's signed-in user
+})
+```
+
+If the closure throws, the connection is refused: an `Abort` (Vapor) or
+`HTTPError` (Hummingbird) keeps its status, any other error answers 500.
+
+Scope names stay on the server. They are never sent to the client or rendered
+into the page, so pick names an outsider cannot guess, such as a user ID from
+the session, not a name the client chooses.
+
 ## Topics
 
 - ``Live``
