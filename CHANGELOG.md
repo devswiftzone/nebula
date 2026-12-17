@@ -6,6 +6,20 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-17
+
+### Fixed
+
+- Building with the `Vapor5` trait: Vapor 5 has no per-request logger, so the
+  authorize-cause warning uses the request-scoped task-local `Logger.current`
+  under the trait. The default Vapor 4 path is unchanged.
+- The Vapor 5 test helper reads an empty body (a 204) as an empty string instead
+  of throwing, and still collects SSE streams; the form-validation test uses
+  `unprocessableContent` under the trait. The Vapor 5 CI job builds and passes
+  again.
+- DocC links resolve again after the 0.5.0/0.6.0 signature changes:
+  `Action/init(responding:_:authorize:)` and `LiveHub/send(_:to:_:)`.
+
 ## [0.6.0] - 2026-12-17
 
 ### Changed
