@@ -1,10 +1,11 @@
 import Nebula
 import Testing
 
-/// Records what the actions did, so the probes can prove a refusal left no effects.
+/// Records one entry per action run, whatever the input, so an empty log proves
+/// a refusal left no effects.
 private actor ProbeLog {
     var entries: [String] = []
-    func add(_ entry: String) { entries.append(entry) }
+    func run() { entries.append("ran") }
 }
 
 /// An error an authorize check throws, to see the action refused.
@@ -21,7 +22,7 @@ private func probeContext(_ form: FormValues = [:], request: (any Sendable)? = n
             Action(
                 "toggle",
                 input: Int.self,
-                perform: { id, _ in await log.add("toggle \(id)") },
+                perform: { _, _ in await log.run() },
                 authorize: { context in
                     // Read part of the context, then fail: the refusal must leave no effects.
                     _ = context.form["value"]
@@ -42,13 +43,13 @@ private func probeContext(_ form: FormValues = [:], request: (any Sendable)? = n
             Action(
                 "denied",
                 input: Int.self,
-                perform: { id, _ in await log.add("denied \(id)") },
+                perform: { _, _ in await log.run() },
                 authorize: { _ in false }
             ),
             Action(
                 "throwing",
                 input: Int.self,
-                perform: { id, _ in await log.add("throwing \(id)") },
+                perform: { _, _ in await log.run() },
                 authorize: { _ in throw ProbeAuthError() }
             ),
         ])

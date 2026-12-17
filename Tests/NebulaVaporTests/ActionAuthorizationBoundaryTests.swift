@@ -2,10 +2,11 @@ import NebulaVapor
 import Testing
 import Vapor
 
-/// Counts the action runs, so the probes can prove a refusal left no effects.
+/// Counts action runs — one per run, whatever the input — so `total == 0` proves
+/// the action never ran, not merely that its inputs summed to zero.
 private actor ProbeCounter {
     var total = 0
-    func add(_ amount: Int) { total += amount }
+    func run() { total += 1 }
 }
 
 /// An error an authorize check throws, to see the action refused.
@@ -18,7 +19,7 @@ private struct ProbeAuthError: Error {}
             Action(
                 "readThenThrow",
                 input: Int.self,
-                perform: { amount, _ in await counter.add(amount) },
+                perform: { _, _ in await counter.run() },
                 authorize: { context in
                     // Read the real request headers, then fail: the refusal must leave no effects.
                     _ = context.form["value"]
@@ -43,13 +44,13 @@ private struct ProbeAuthError: Error {}
             Action(
                 "denied",
                 input: Int.self,
-                perform: { amount, _ in await counter.add(amount) },
+                perform: { _, _ in await counter.run() },
                 authorize: { _ in false }
             ),
             Action(
                 "throwing",
                 input: Int.self,
-                perform: { amount, _ in await counter.add(amount) },
+                perform: { _, _ in await counter.run() },
                 authorize: { _ in throw ProbeAuthError() }
             ),
         ]
@@ -67,7 +68,7 @@ private struct ProbeAuthError: Error {}
     @Test func defaultAllowInvalidInputStillInvalidInput() async throws {
         let counter = ProbeCounter()
         let guarded: [any ServerAction] = [
-            Action("plain", input: Int.self) { amount, _ in await counter.add(amount) }
+            Action("plain", input: Int.self) { _, _ in await counter.run() }
         ]
         try await withRoutes(guarded: guarded) { get in
             let htmx = ["Content-Type": "application/x-www-form-urlencoded", "HX-Request": "true"]

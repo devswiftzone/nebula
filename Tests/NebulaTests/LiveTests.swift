@@ -20,16 +20,32 @@ private func drain(_ iterator: inout AsyncStream<[UInt8]>.Iterator) async -> [St
     return chunks
 }
 
+/// How long to wait between checks for a dropped stream's disconnect to reach the hub.
+private let disconnectPollInterval: Duration = .milliseconds(10)
+/// How many checks to allow before declaring the disconnect never arrived.
+private let disconnectPollLimit = 500
+
 /// Waits for a dropped stream's asynchronous disconnect to reach the hub, so the
-/// next send sees the pruned tables. The bounded wait keeps a broken disconnect a
-/// readable failure instead of a hang.
-private func waitForClientCount(_ hub: LiveHub, _ count: Int) async {
+/// next send sees the pruned tables. Polls within a wall-clock budget (500 checks,
+/// 10 ms apart), matching the integration helpers; on timeout the readiness
+/// expectation is recorded at the caller's site, so a broken disconnect is a
+/// readable failure instead of a hang or a load-sensitive one.
+private func waitForClientCount(
+    _ hub: LiveHub,
+    _ count: Int,
+    sourceLocation: SourceLocation = #_sourceLocation
+) async {
     var polls = 0
-    while await hub.clientCount != count, polls < 500 {
-        await Task.yield()
+    while await hub.clientCount != count, polls < disconnectPollLimit {
+        try? await Task.sleep(for: disconnectPollInterval)
         polls += 1
     }
-    #expect(await hub.clientCount == count)
+    let connected = await hub.clientCount
+    #expect(
+        connected == count,
+        "hub client count \(connected) did not reach \(count) within the readiness budget",
+        sourceLocation: sourceLocation
+    )
 }
 
 @Suite struct LiveTests {
@@ -158,7 +174,9 @@ private func waitForClientCount(_ hub: LiveHub, _ count: Int) async {
         adaPhone = nil
         await waitForClientCount(hub, 2)
 
-        // With the scope's last connection gone, a further scoped send reaches nobody.
+        // With the scope's last connection gone, this scoped send has no recipients in
+        // "ada"; zero-recipient delivery itself is not observable here. The drains below
+        // pin what is asserted: the update does not leak to other scopes or public clients.
         await hub.send(.counter, to: "ada") { Span("A2") }
         await hub.send(.counter, to: "bob") { Span("B2") }
         await hub.send(.counter) { Span("P2") }
