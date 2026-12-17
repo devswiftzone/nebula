@@ -205,12 +205,16 @@ extension RouterMethods {
     /// `requiresHTMXHeader: false` only for clients that are not htmx.
     ///
     /// To let only signed-in users run the actions, serve them in a group with your
-    /// authentication middleware, and check permissions in each action with
-    /// `context.requestContext(as:)`:
+    /// authentication middleware, and declare who may run each action with its
+    /// `authorize:` check, which reads `context.requestContext(as:)`:
     ///
     /// ```swift
     /// router.group().add(middleware: SessionAuthenticator(users: users)).serveActions(actions)
     /// ```
+    ///
+    /// After the `HX-Request` check and before the input converts or the action runs,
+    /// the action's `authorize:` check runs; `false` or a thrown error answers 403 and
+    /// the action does not run.
     @discardableResult
     public func serveActions(
         _ actions: any ServerAction...,
@@ -247,6 +251,8 @@ extension RouterMethods {
                     throw HTTPError(.notFound)
                 }
                 result = found
+            } catch ActionError.forbidden(action: _) {
+                throw HTTPError(.forbidden)
             } catch is ActionError {
                 throw HTTPError(.badRequest)
             }

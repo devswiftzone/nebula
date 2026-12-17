@@ -11,6 +11,9 @@ private func context(_ form: FormValues = [:]) -> ActionContext {
     ActionContext(form: form, htmx: HXRequest { _ in nil })
 }
 
+/// An error an authorize check throws, to see the action refused.
+private struct AuthError: Error {}
+
 @Suite struct ActionsTests {
     @Test func registryRunsActionsByName() async throws {
         let log = Log()
@@ -50,6 +53,95 @@ private func context(_ form: FormValues = [:]) -> ActionContext {
         #expect(context.underlyingRequest(as: Int.self) == 42)
         #expect(context.underlyingRequest(as: String.self) == nil)
         #expect(ActionContext(form: [:], htmx: HXRequest { _ in nil }).underlyingRequest(as: Int.self) == nil)
+    }
+
+    @Test func authorizeFalseStopsTheAction() async {
+        let log = Log()
+        let registry = ActionRegistry([
+            Action(
+                "toggle",
+                input: Int.self,
+                perform: { id, _ in await log.add("toggle \(id)") },
+                authorize: { _ in false }
+            ),
+            Action(responding: "preview", { _ in .html { P("preview") } }, authorize: { _ in false }),
+        ])
+        await #expect(throws: ActionError.forbidden(action: "toggle")) {
+            try await registry.run("toggle", context: context(["value": "3"]))
+        }
+        // The check runs before the input converts: a bad value is refused, not invalid input.
+        await #expect(throws: ActionError.forbidden(action: "toggle")) {
+            try await registry.run("toggle", context: context(["value": "x"]))
+        }
+        await #expect(throws: ActionError.forbidden(action: "preview")) {
+            try await registry.run("preview", context: context())
+        }
+        #expect(await log.entries.isEmpty)
+    }
+
+    @Test func authorizeThrowingStopsTheAction() async {
+        let log = Log()
+        let registry = ActionRegistry([
+            Action(
+                "toggle",
+                input: Int.self,
+                perform: { id, _ in await log.add("toggle \(id)") },
+                authorize: { _ in throw AuthError() }
+            )
+        ])
+        await #expect(throws: ActionError.forbidden(action: "toggle")) {
+            try await registry.run("toggle", context: context(["value": "3"]))
+        }
+        #expect(await log.entries.isEmpty)
+    }
+
+    @Test func authorizeTrueRunsTheAction() async throws {
+        let log = Log()
+        let registry = ActionRegistry([
+            Action(
+                "toggle",
+                input: Int.self,
+                perform: { id, _ in await log.add("toggle \(id)") },
+                authorize: { _ in true }
+            ),
+            Action("plain", perform: { _ in await log.add("plain") }, authorize: { _ in true }),
+            // Without authorize, every request is allowed, as before.
+            Action("default") { _ in await log.add("default") },
+            Action(
+                responding: "echo",
+                input: Int.self,
+                { id, _ in .html { P("\(id)") } },
+                authorize: { _ in true }
+            ),
+        ])
+        _ = try await registry.run("toggle", context: context(["value": "3"]))
+        _ = try await registry.run("plain", context: context())
+        _ = try await registry.run("default", context: context())
+        let echo = try await registry.run("echo", context: context(["value": "7"]))
+        #expect(echo?.bytes.map { String(decoding: $0, as: UTF8.self) } == "<p>7</p>")
+        #expect(await log.entries == ["toggle 3", "plain", "default"])
+    }
+
+    @Test func authorizeReceivesTheActionsContext() async throws {
+        let log = Log()
+        let registry = ActionRegistry([
+            Action(
+                "toggle",
+                input: Int.self,
+                perform: { id, _ in await log.add("toggle \(id)") },
+                authorize: { context in
+                    context.form["value"] == "3" && context.underlyingRequest(as: Int.self) == 42
+                }
+            )
+        ])
+        let withRequest = ActionContext(form: ["value": "3"], htmx: HXRequest { _ in nil }, request: 42)
+        _ = try await registry.run("toggle", context: withRequest)
+        #expect(await log.entries == ["toggle 3"])
+        // The same values without the underlying request are refused.
+        await #expect(throws: ActionError.forbidden(action: "toggle")) {
+            try await registry.run("toggle", context: context(["value": "3"]))
+        }
+        #expect(await log.entries == ["toggle 3"])
     }
 
     @Test func actionsKnowTheirPath() {

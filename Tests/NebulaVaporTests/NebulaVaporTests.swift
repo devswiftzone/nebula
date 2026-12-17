@@ -64,6 +64,18 @@ extension LiveChannel {
 /// A scope-deriving closure that fails, to see the connection refused.
 private struct ScopeError: Error {}
 
+/// An error an authorize check throws, to see the action refused.
+private struct AuthError: Error {}
+
+/// Reads a request header, the same for Vapor 4 and Vapor 5.
+private func header(_ request: Request, _ name: String) -> String? {
+    #if Vapor5 && canImport(NIOHTTPServer)
+    HTTPField.Name(name).flatMap { request.headers[$0] }
+    #else
+    request.headers.first(name: name)
+    #endif
+}
+
 /// Derives a live scope from the X-Scope header, the same for Vapor 4 and Vapor 5.
 private func scopeFromHeader(_ request: Request) -> String? {
     #if Vapor5 && canImport(NIOHTTPServer)
@@ -89,12 +101,16 @@ private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
 private func routes(
     _ app: Application,
     liveHub: LiveHub,
-    liveScope: @escaping @Sendable (Request) async throws -> String? = { _ in nil }
+    liveScope: @escaping @Sendable (Request) async throws -> String? = { _ in nil },
+    guarded: [any ServerAction] = []
 ) {
     app.serveNebulaScripts()
     app.serveLive(liveHub, scope: liveScope)
     app.serveActions(actions)
     app.serveActions(actions, at: "/open", requiresHTMXHeader: false)
+    if !guarded.isEmpty {
+        app.serveActions(guarded, at: "/guarded")
+    }
     app.post("form") { request in
         let validation = FormValidation(try await request.formValues(), fields: [NameForm.name])
         guard validation.isValid else {
@@ -122,9 +138,10 @@ private func routes(
 private func withRoutes(
     liveHub: LiveHub = LiveHub(heartbeat: nil),
     liveScope: @escaping @Sendable (Request) async throws -> String? = { _ in nil },
+    guarded: [any ServerAction] = [],
     _ test: (_ get: TestClient) async throws -> Void
 ) async throws {
-    try await withApp(configure: { routes($0, liveHub: liveHub, liveScope: liveScope) }) { app in
+    try await withApp(configure: { routes($0, liveHub: liveHub, liveScope: liveScope, guarded: guarded) }) { app in
         try await app.testing { client in
             try await test(
                 TestClient { method, path, headers, body in
@@ -156,10 +173,11 @@ private func withRoutes(
 private func withRoutes(
     liveHub: LiveHub = LiveHub(heartbeat: nil),
     liveScope: @escaping @Sendable (Request) async throws -> String? = { _ in nil },
+    guarded: [any ServerAction] = [],
     _ test: (_ get: TestClient) async throws -> Void
 ) async throws {
     let app = try await Application.make(.testing)
-    routes(app, liveHub: liveHub, liveScope: liveScope)
+    routes(app, liveHub: liveHub, liveScope: liveScope, guarded: guarded)
     do {
         try await test(
             TestClient { method, path, headers, body in
@@ -310,6 +328,85 @@ private func withRoutes(
             #expect(refused.status == 403)
             let open = try await get.post("/open/count.add", form: "value=0")
             #expect(open.status == 204)
+        }
+    }
+
+    @Test func authorizeDeniesActionsWith403AndNoEffects() async throws {
+        let counter = ActionCounter()
+        let guarded: [any ServerAction] = [
+            Action(
+                "denied",
+                input: Int.self,
+                perform: { amount, _ in await counter.add(amount) },
+                authorize: { _ in false }
+            ),
+            Action(
+                "throwing",
+                input: Int.self,
+                perform: { amount, _ in await counter.add(amount) },
+                authorize: { _ in throw AuthError() }
+            ),
+        ]
+        try await withRoutes(guarded: guarded) { get in
+            let htmx = ["Content-Type": "application/x-www-form-urlencoded", "HX-Request": "true"]
+            let denied = try await get.send("POST", "/guarded/denied", htmx, "value=5")
+            #expect(denied.status == 403)
+            // authorize runs before the input converts: a bad value is still 403, not 400.
+            #expect(try await get.send("POST", "/guarded/denied", htmx, "value=many").status == 403)
+            #expect(try await get.send("POST", "/guarded/throwing", htmx, "value=5").status == 403)
+            #expect(await counter.total == 0)
+        }
+    }
+
+    @Test func authorizeAllowsActionsAndReadsTheRequest() async throws {
+        let counter = ActionCounter()
+        let guarded: [any ServerAction] = [
+            Action(
+                "open",
+                input: Int.self,
+                perform: { amount, _ in await counter.add(amount) },
+                authorize: { _ in true }
+            ),
+            Action(
+                "byHeader",
+                input: Int.self,
+                perform: { amount, _ in await counter.add(amount) },
+                authorize: { context in header(context.request, "X-Key") == "sesame" }
+            ),
+        ]
+        try await withRoutes(guarded: guarded) { get in
+            let htmx = ["Content-Type": "application/x-www-form-urlencoded", "HX-Request": "true"]
+            let opened = try await get.send("POST", "/guarded/open", htmx, "value=5")
+            #expect(opened.status == 204)
+            var withKey = htmx
+            withKey["X-Key"] = "sesame"
+            #expect(try await get.send("POST", "/guarded/byHeader", withKey, "value=2").status == 204)
+            #expect(await counter.total == 7)
+            #expect(try await get.send("POST", "/guarded/byHeader", htmx, "value=3").status == 403)
+            #expect(await counter.total == 7)
+        }
+    }
+
+    @Test func hxRequestGateRunsBeforeAuthorize() async throws {
+        let counter = ActionCounter()
+        let checks = ActionCounter()
+        let guarded: [any ServerAction] = [
+            Action(
+                "counted",
+                input: Int.self,
+                perform: { amount, _ in await counter.add(amount) },
+                authorize: { _ in
+                    await checks.add(1)
+                    return true
+                }
+            )
+        ]
+        try await withRoutes(guarded: guarded) { get in
+            // A plain form from another site is refused before authorize runs.
+            let refused = try await get.post("/guarded/counted", form: "value=5")
+            #expect(refused.status == 403)
+            #expect(await checks.total == 0)
+            #expect(await counter.total == 0)
         }
     }
 

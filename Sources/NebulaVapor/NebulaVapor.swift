@@ -360,12 +360,16 @@ extension RoutesBuilder {
     /// `requiresHTMXHeader: false` only for clients that are not htmx.
     ///
     /// To let only signed-in users run the actions, serve them in a group with your
-    /// authentication middleware, and check permissions in each action with
-    /// `context.request`:
+    /// authentication middleware, and declare who may run each action with its
+    /// `authorize:` check, which reads `context.request`:
     ///
     /// ```swift
     /// app.grouped(UserSessionAuthenticator(), User.guardMiddleware()).serveActions(actions)
     /// ```
+    ///
+    /// After the `HX-Request` check and before the input converts or the action runs,
+    /// the action's `authorize:` check runs; `false` or a thrown error answers 403 and
+    /// the action does not run.
     public func serveActions(
         _ actions: any ServerAction...,
         at path: String = ActionRegistry.defaultPath,
@@ -398,6 +402,8 @@ extension RoutesBuilder {
                     throw Abort(.notFound)
                 }
                 return actionResponse(result)
+            } catch ActionError.forbidden(action: _) {
+                throw Abort(.forbidden)
             } catch is ActionError {
                 throw Abort(.badRequest)
             }

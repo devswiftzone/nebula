@@ -19,6 +19,9 @@ extension LiveChannel {
 /// A scope-deriving closure that fails, to see the connection refused.
 private struct ScopeError: Error {}
 
+/// An error an authorize check throws, to see the action refused.
+private struct AuthError: Error {}
+
 /// Sends one update once a client is connected to `hub`, then closes every connection.
 private func sendOnceConnected(_ hub: LiveHub) -> Task<Void, Never> {
     Task {
@@ -58,13 +61,17 @@ private enum NameForm {
 @Suite struct NebulaHummingbirdTests {
     private func makeApp(
         liveHub: LiveHub = LiveHub(heartbeat: nil),
-        liveScope: @escaping @Sendable (Request, BasicRequestContext) async throws -> String? = { _, _ in nil }
+        liveScope: @escaping @Sendable (Request, BasicRequestContext) async throws -> String? = { _, _ in nil },
+        guarded: [any ServerAction] = []
     ) -> some ApplicationProtocol {
         let router = Router()
         router.serveNebulaScripts()
         router.serveLive(liveHub, scope: liveScope)
         router.serveActions(actions)
         router.serveActions(actions, at: "/open", requiresHTMXHeader: false)
+        if !guarded.isEmpty {
+            router.serveActions(guarded, at: "/guarded")
+        }
         router.get("/") { _, _ in
             HTMLResponse { P("Hello") }
         }
@@ -234,6 +241,101 @@ private enum NameForm {
             let open = try await client.execute(
                 uri: "/open/count.add", method: .post, headers: form, body: ByteBuffer(string: "value=0"))
             #expect(open.status == .noContent)
+        }
+    }
+
+    @Test func authorizeDeniesActionsWith403AndNoEffects() async throws {
+        let counter = ActionCounter()
+        let guarded: [any ServerAction] = [
+            Action(
+                "denied",
+                input: Int.self,
+                perform: { amount, _ in await counter.add(amount) },
+                authorize: { _ in false }
+            ),
+            Action(
+                "throwing",
+                input: Int.self,
+                perform: { amount, _ in await counter.add(amount) },
+                authorize: { _ in throw AuthError() }
+            ),
+        ]
+        try await makeApp(guarded: guarded).test(.router) { client in
+            let form: HTTPFields = [
+                .contentType: "application/x-www-form-urlencoded", HTTPField.Name("HX-Request")!: "true",
+            ]
+            func post(_ path: String, _ body: String) async throws -> TestResponse {
+                try await client.execute(uri: path, method: .post, headers: form, body: ByteBuffer(string: body))
+            }
+            let denied = try await post("/guarded/denied", "value=5")
+            #expect(denied.status == .forbidden)
+            // authorize runs before the input converts: a bad value is still 403, not 400.
+            #expect(try await post("/guarded/denied", "value=many").status == .forbidden)
+            #expect(try await post("/guarded/throwing", "value=5").status == .forbidden)
+            #expect(await counter.total == 0)
+        }
+    }
+
+    @Test func authorizeAllowsActionsAndReadsTheRequest() async throws {
+        let counter = ActionCounter()
+        let keyHeader = HTTPField.Name("X-Key")!
+        let guarded: [any ServerAction] = [
+            Action(
+                "open",
+                input: Int.self,
+                perform: { amount, _ in await counter.add(amount) },
+                authorize: { _ in true }
+            ),
+            Action(
+                "byHeader",
+                input: Int.self,
+                perform: { amount, _ in await counter.add(amount) },
+                authorize: { context in
+                    context.requestContext(as: BasicRequestContext.self) != nil
+                        && context.request.headers[keyHeader] == "sesame"
+                }
+            ),
+        ]
+        try await makeApp(guarded: guarded).test(.router) { client in
+            let form: HTTPFields = [
+                .contentType: "application/x-www-form-urlencoded", HTTPField.Name("HX-Request")!: "true",
+            ]
+            func post(_ path: String, _ body: String, headers: HTTPFields = form) async throws -> TestResponse {
+                try await client.execute(uri: path, method: .post, headers: headers, body: ByteBuffer(string: body))
+            }
+            let opened = try await post("/guarded/open", "value=5")
+            #expect(opened.status == .noContent)
+            var withKey = form
+            withKey[keyHeader] = "sesame"
+            #expect(try await post("/guarded/byHeader", "value=2", headers: withKey).status == .noContent)
+            #expect(await counter.total == 7)
+            #expect(try await post("/guarded/byHeader", "value=3").status == .forbidden)
+            #expect(await counter.total == 7)
+        }
+    }
+
+    @Test func hxRequestGateRunsBeforeAuthorize() async throws {
+        let counter = ActionCounter()
+        let checks = ActionCounter()
+        let guarded: [any ServerAction] = [
+            Action(
+                "counted",
+                input: Int.self,
+                perform: { amount, _ in await counter.add(amount) },
+                authorize: { _ in
+                    await checks.add(1)
+                    return true
+                }
+            )
+        ]
+        try await makeApp(guarded: guarded).test(.router) { client in
+            // A plain form from another site is refused before authorize runs.
+            let form: HTTPFields = [.contentType: "application/x-www-form-urlencoded"]
+            let refused = try await client.execute(
+                uri: "/guarded/counted", method: .post, headers: form, body: ByteBuffer(string: "value=5"))
+            #expect(refused.status == .forbidden)
+            #expect(await checks.total == 0)
+            #expect(await counter.total == 0)
         }
     }
 

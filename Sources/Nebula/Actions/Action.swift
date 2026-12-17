@@ -92,6 +92,9 @@ public struct ActionResult: Sendable {
 public enum ActionError: Error, Equatable, Sendable {
     /// The page sent a value that does not convert to the action's input.
     case invalidInput(action: String, value: String?)
+    /// The action's `authorize` check refused the request, so the action did not
+    /// run. The server integrations answer 403.
+    case forbidden(action: String)
 }
 
 /// A piece of server code that a page runs with an event, by name.
@@ -118,20 +121,29 @@ public enum ActionError: Error, Equatable, Sendable {
 ///
 /// The page sends the action's input, so a user can change it: anyone can post
 /// `value=8` instead of `value=7`. Treat it like any other request data, and check
-/// in the action that the user may do what it asks, with the server's request in
-/// the ``ActionContext``.
+/// that the user may do what it asks with `authorize:`, or in the action, with the
+/// server's request in the ``ActionContext``.
 public struct Action<Input: ActionInput>: ServerAction {
     /// The action's name, which is part of its URL.
     public let name: String
     private let body: @Sendable (Input, ActionContext) async throws -> ActionResult
+    private let authorize: @Sendable (ActionContext) async throws -> Bool
 
     /// Creates an action that receives `input` from the page and answers with nothing.
+    ///
+    /// `authorize` checks whether the request may run the action, with the same
+    /// ``ActionContext`` the action receives. It runs when the action is dispatched
+    /// by name, before the input converts and before the action runs. Return `false`,
+    /// or throw, to refuse: the action does not run and the server integrations
+    /// answer 403. By default every request is allowed.
     public init(
         _ name: String,
         input: Input.Type,
-        perform: @escaping @Sendable (Input, ActionContext) async throws -> Void
+        perform: @escaping @Sendable (Input, ActionContext) async throws -> Void,
+        authorize: @escaping @Sendable (ActionContext) async throws -> Bool = { _ in true }
     ) {
         self.name = name
+        self.authorize = authorize
         body = { input, context in
             try await perform(input, context)
             return .none
@@ -140,12 +152,18 @@ public struct Action<Input: ActionInput>: ServerAction {
 
     /// Creates an action that receives `input` from the page and answers with a result,
     /// such as HTML for the element's target.
+    ///
+    /// `authorize` checks whether the request may run the action, as in
+    /// ``Action/init(_:input:perform:authorize:)``: `false` or a thrown error refuses
+    /// the request with 403 before the action runs. By default every request is allowed.
     public init(
         responding name: String,
         input: Input.Type,
-        _ respond: @escaping @Sendable (Input, ActionContext) async throws -> ActionResult
+        _ respond: @escaping @Sendable (Input, ActionContext) async throws -> ActionResult,
+        authorize: @escaping @Sendable (ActionContext) async throws -> Bool = { _ in true }
     ) {
         self.name = name
+        self.authorize = authorize
         body = respond
     }
 
@@ -155,6 +173,15 @@ public struct Action<Input: ActionInput>: ServerAction {
     }
 
     public func run(value: String?, context: ActionContext) async throws -> ActionResult {
+        // Authorization comes first: a refused request never converts the input
+        // or runs the action.
+        let allowed: Bool
+        do {
+            allowed = try await authorize(context)
+        } catch {
+            throw ActionError.forbidden(action: name)
+        }
+        guard allowed else { throw ActionError.forbidden(action: name) }
         guard let input = Input(value ?? "") else {
             throw ActionError.invalidInput(action: name, value: value)
         }
@@ -164,8 +191,21 @@ public struct Action<Input: ActionInput>: ServerAction {
 
 extension Action where Input == NoInput {
     /// Creates an action that receives nothing from the page and answers with nothing.
-    public init(_ name: String, perform: @escaping @Sendable (ActionContext) async throws -> Void) {
-        self.init(name, input: NoInput.self) { _, context in try await perform(context) }
+    ///
+    /// `authorize` checks whether the request may run the action, as in
+    /// ``Action/init(_:input:perform:authorize:)``: `false` or a thrown error refuses
+    /// the request with 403 before the action runs. By default every request is allowed.
+    public init(
+        _ name: String,
+        perform: @escaping @Sendable (ActionContext) async throws -> Void,
+        authorize: @escaping @Sendable (ActionContext) async throws -> Bool = { _ in true }
+    ) {
+        self.init(
+            name,
+            input: NoInput.self,
+            perform: { _, context in try await perform(context) },
+            authorize: authorize
+        )
     }
 
     /// Creates an action that receives nothing from the page and answers with a result,
@@ -176,8 +216,21 @@ extension Action where Input == NoInput {
     ///     .html { NotePreview(text: context.form["text"] ?? "") }
     /// }
     /// ```
-    public init(responding name: String, _ respond: @escaping @Sendable (ActionContext) async throws -> ActionResult) {
-        self.init(responding: name, input: NoInput.self) { _, context in try await respond(context) }
+    ///
+    /// `authorize` checks whether the request may run the action, as in
+    /// ``Action/init(_:input:perform:authorize:)``: `false` or a thrown error refuses
+    /// the request with 403 before the action runs. By default every request is allowed.
+    public init(
+        responding name: String,
+        _ respond: @escaping @Sendable (ActionContext) async throws -> ActionResult,
+        authorize: @escaping @Sendable (ActionContext) async throws -> Bool = { _ in true }
+    ) {
+        self.init(
+            responding: name,
+            input: NoInput.self,
+            { _, context in try await respond(context) },
+            authorize: authorize
+        )
     }
 }
 
@@ -221,6 +274,9 @@ public struct ActionRegistry: Sendable {
 
     /// Runs the action named `name` with the request's values, or returns `nil` if
     /// there is no such action. The action's input is the form value `value`.
+    ///
+    /// An action whose `authorize` check refuses the request throws
+    /// ``ActionError/forbidden(action:)`` before its input converts or it runs.
     public func run(_ name: String, context: ActionContext) async throws -> ActionResult? {
         guard let action = actions[name] else { return nil }
         return try await action.run(value: context.form["value"], context: context)
