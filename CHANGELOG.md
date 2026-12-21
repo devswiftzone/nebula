@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-20
+
 ### Added
 
 - Dev reload: open pages refresh when the server restarts, as in a
