@@ -1,6 +1,6 @@
 // NebulaVapor builds against Vapor 4 by default, and against Vapor 5 when the
 // package's `Vapor5` trait is on. Both share this public API:
-// `HTMLResponse`, `HTMLPage`, `request.htmx`, `serveNebulaScripts(at:)` and `serveLive(_:at:scope:)`.
+// `HTMLResponse`, `HTMLPage`, `request.htmx`, `serveNebulaScripts(at:)`, `serveLive(_:at:scope:)` and `serveDevReload(_:at:)`.
 //
 // The Vapor 5 code also needs NIOHTTPServer, which Vapor 5 always depends on and
 // Vapor 4 never does. Tools that turn every trait on, such as the DocC plugin,
@@ -316,6 +316,28 @@ extension Application {
         let group = grouped(path.split(separator: "/").map { .init(stringLiteral: String($0)) })
         group.get { request -> Response in
             liveResponse(await hub.connect(scope: try await scope(request)))
+        }
+    }
+}
+
+extension Application {
+    /// Serves dev reload at `path`, where ``DevReloadScript`` connects, so open
+    /// pages refresh when the server restarts. For development only:
+    ///
+    /// ```swift
+    /// if app.environment == .development {
+    ///     app.serveDevReload()
+    /// }
+    /// ```
+    ///
+    /// The connections are closed when the app shuts down, so shutdown does not
+    /// wait for them.
+    public func serveDevReload(_ reload: DevReload = .shared, at path: String = DevReload.defaultPath) {
+        finishLiveOnShutdown(reload.hub)
+        // The element type is inferred, as Vapor 5 does not re-export `PathComponent`.
+        let group = grouped(path.split(separator: "/").map { .init(stringLiteral: String($0)) })
+        group.get { _ -> Response in
+            liveResponse(await reload.connect())
         }
     }
 }

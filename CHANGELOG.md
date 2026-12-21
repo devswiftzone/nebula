@@ -6,6 +6,16 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Dev reload: open pages refresh when the server restarts, as in a
+  watch-build-restart loop. `app.serveDevReload()` (Vapor) or
+  `router.serveDevReload()` (Hummingbird) serves an SSE stream that sends the
+  process's boot ID; `DevReloadScript()` keeps it open, lets the browser
+  reconnect while the server is down, and reloads when a different boot ID
+  answers. Connections close on shutdown so it does not wait for them. Meant
+  for development only.
+
 ## [0.6.1] - 2026-12-17
 
 ### Fixed

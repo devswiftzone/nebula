@@ -122,3 +122,40 @@ public struct NebulaScripts: HTML, Sendable {
         basePath.hasSuffix("/") ? basePath + fileName : basePath + "/" + fileName
     }
 }
+
+/// The `<script>` tag that refreshes the page when the server restarts, for
+/// development. See ``DevReload``.
+///
+/// Put it in the page's `<head>`, in development builds only:
+///
+/// ```swift
+/// #if DEBUG
+/// DevReloadScript()
+/// #endif
+/// ```
+///
+/// Your server must serve the scripts, as for ``HTMXScript``, and dev reload at
+/// `path`. Without the route the script stops after one failed connection.
+public struct DevReloadScript: HTML, Sendable {
+    /// The revision of the script, changed whenever the script changes.
+    public static let version = "1"
+
+    /// The URL path the scripts are served under.
+    public var basePath: String
+
+    /// The path the server serves dev reload at.
+    public var path: String
+
+    /// The script's file name. It holds the revision, so browsers can cache it forever.
+    public static var fileName: String { "nebula-dev-reload-\(version).js" }
+
+    /// Creates the tag, for scripts served under `basePath` and dev reload served at `path`.
+    public init(basePath: String = NebulaScripts.defaultBasePath, path: String = DevReload.defaultPath) {
+        self.basePath = basePath
+        self.path = path
+    }
+
+    public var body: some HTML {
+        Script().src(NebulaScripts.path(basePath, Self.fileName)).attribute("data-path", path)
+    }
+}

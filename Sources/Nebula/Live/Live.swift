@@ -124,6 +124,11 @@ public struct LiveEvent: Sendable {
         bytes = Array(": \(comment)\n\n".utf8)
     }
 
+    /// An event already in the `text/event-stream` format.
+    init(raw: String) {
+        bytes = Array(raw.utf8)
+    }
+
     /// A comment the browser ignores. It keeps idle connections open through proxies.
     public static let heartbeat = LiveEvent(comment: "heartbeat")
 
@@ -191,6 +196,11 @@ public actor LiveHub {
     ///
     /// You only call it when you integrate a server that Nebula does not support.
     public func connect(scope: String? = nil) -> AsyncStream<[UInt8]> {
+        connect(scope: scope, first: nil)
+    }
+
+    /// Connects a client whose first event, after the connected comment, is `first`.
+    func connect(scope: String?, first: LiveEvent?) -> AsyncStream<[UInt8]> {
         // A client that cannot keep up loses its oldest updates, not the server's memory.
         let (stream, continuation) = AsyncStream.makeStream(
             of: [UInt8].self,
@@ -204,6 +214,9 @@ public actor LiveHub {
             Task { await self?.disconnect(id) }
         }
         continuation.yield(LiveEvent.connected.bytes)
+        if let first {
+            continuation.yield(first.bytes)
+        }
         startHeartbeat()
         return stream
     }

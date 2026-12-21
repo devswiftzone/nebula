@@ -51,8 +51,15 @@ public enum NebulaAssets {
         bytes: Array(nebulaRuntimeSource.utf8)
     )
 
+    /// Nebula's dev reload script, which refreshes the page when the server restarts.
+    public static let nebulaDevReload = Asset(
+        fileName: DevReloadScript.fileName,
+        contentType: javaScriptContentType,
+        bytes: Array(nebulaDevReloadSource.utf8)
+    )
+
     /// All the embedded scripts.
-    public static let all = [htmx, htmxSSE, alpine, nebulaRuntime]
+    public static let all = [htmx, htmxSSE, alpine, nebulaRuntime, nebulaDevReload]
 
     /// The script with this file name, or `nil` if there is none.
     public static func asset(named fileName: String) -> Asset? {

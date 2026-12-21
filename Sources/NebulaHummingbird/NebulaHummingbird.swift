@@ -160,27 +160,50 @@ extension RouterMethods {
         scope: @escaping @Sendable (Request, Context) async throws -> String? = { _, _ in nil }
     ) -> Self {
         get(RouterPath(path)) { request, context -> Response in
-            let stream = await hub.connect(scope: try await scope(request, context))
-            return Response(
-                status: .ok,
-                headers: [
-                    .contentType: "text/event-stream",
-                    .cacheControl: "no-cache",
-                    HTTPField.Name("X-Accel-Buffering")!: "no",
-                ],
-                body: ResponseBody { writer in
-                    try await withGracefulShutdownHandler {
-                        for await chunk in stream {
-                            try await writer.write(ByteBuffer(bytes: chunk))
-                        }
-                    } onGracefulShutdown: {
-                        Task { await hub.finishAll() }
-                    }
-                    try await writer.finish(nil)
-                }
-            )
+            eventStreamResponse(await hub.connect(scope: try await scope(request, context)), hub: hub)
         }
     }
+
+    /// Serves dev reload at `path`, where ``DevReloadScript`` connects, so open
+    /// pages refresh when the server restarts. For development only:
+    ///
+    /// ```swift
+    /// if environment.get("APP_ENV") == "development" {
+    ///     router.serveDevReload()
+    /// }
+    /// ```
+    ///
+    /// The connections are closed when the app shuts down gracefully, so shutdown
+    /// does not wait for them.
+    @discardableResult
+    public func serveDevReload(_ reload: DevReload = .shared, at path: String = DevReload.defaultPath) -> Self {
+        get(RouterPath(path)) { _, _ -> Response in
+            eventStreamResponse(await reload.connect(), hub: reload.hub)
+        }
+    }
+}
+
+/// A `text/event-stream` response that writes `stream`, and ends every connection
+/// of `hub` on graceful shutdown.
+private func eventStreamResponse(_ stream: AsyncStream<[UInt8]>, hub: LiveHub) -> Response {
+    Response(
+        status: .ok,
+        headers: [
+            .contentType: "text/event-stream",
+            .cacheControl: "no-cache",
+            HTTPField.Name("X-Accel-Buffering")!: "no",
+        ],
+        body: ResponseBody { writer in
+            try await withGracefulShutdownHandler {
+                for await chunk in stream {
+                    try await writer.write(ByteBuffer(bytes: chunk))
+                }
+            } onGracefulShutdown: {
+                Task { await hub.finishAll() }
+            }
+            try await writer.finish(nil)
+        }
+    )
 }
 
 extension RouterMethods {
